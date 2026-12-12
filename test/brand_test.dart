@@ -10,7 +10,7 @@ void main(){
    expect(tester.takeException(),isNull);
  });
  testWidgets('empty dashboard does not claim completion',(tester)async{
-   await tester.pumpWidget(MaterialApp(theme:Azure.theme(Brightness.light),home:const Scaffold(body:DailyHero(done:0,total:0,remaining:0,day:'Saturday',next:'No entries for this date')))));
+   await tester.pumpWidget(MaterialApp(theme:Azure.theme(Brightness.light),home:const Scaffold(body:DailyHero(done:0,total:0,remaining:0,day:'Saturday',next:'No entries for this date'))));
    await tester.pumpAndSettle();expect(find.text('No doses scheduled'),findsOneWidget);expect(tester.takeException(),isNull);
  });
 }
