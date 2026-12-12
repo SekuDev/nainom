@@ -4,6 +4,7 @@ import 'medication.dart';
 import 'motion.dart';
 import 'language.dart';
 import 'experience.dart';
+import 'glass.dart';
 
 /// Native illustrations inspired by the original Nainom web artwork.
 /// User-entered appearance is a visual aid, never an identification method.
@@ -128,7 +129,7 @@ class DoseSurface extends StatelessWidget{
  @override Widget build(BuildContext context){
  final c=Theme.of(context).colorScheme;
  final status=logged?const Color(0xff0a8f63):c.primary;
- return AnimatedContainer(duration:MotionCore.duration(context,280),decoration:BoxDecoration(color:c.surface,borderRadius:BorderRadius.circular(22),border:Border.all(color:logged?status.withOpacity(.65):c.outlineVariant),boxShadow:[BoxShadow(color:c.shadow.withOpacity(.055),blurRadius:12,offset:const Offset(0,4))]),child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+ return AnimatedContainer(duration:MotionCore.duration(context,280),decoration:BoxDecoration(gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[c.surface,Color.lerp(c.surface,logged?status:c.primaryContainer,logged ? .07 : .30)!]),borderRadius:BorderRadius.circular(22),border:Border.all(color:logged?status.withOpacity(.65):c.outlineVariant),boxShadow:[BoxShadow(color:c.shadow.withOpacity(.055),blurRadius:12,offset:const Offset(0,4))]),child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
  Row(crossAxisAlignment:CrossAxisAlignment.start,children:[MedicineArt(form:med.displayForm,color:med.artColor,accent:med.artAccent),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(med.name,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)),if(med.strength.isNotEmpty)Text(med.strength,style:Theme.of(context).textTheme.bodySmall),Text(TimeOfDay(hour:med.hour,minute:med.minute).format(context),style:TextStyle(color:c.primary,fontWeight:FontWeight.w800)),if(med.doseText.isNotEmpty)Text(med.doseText),if(med.mealNote.isNotEmpty)Text(med.mealNote),if(med.reason.isNotEmpty)Text(med.reason,style:Theme.of(context).textTheme.bodySmall),if(med.instruction.isNotEmpty)Text(med.instruction)])),const SizedBox(width:4),DrawnCheck(checked:logged)]),
  const SizedBox(height:10),Wrap(alignment:WrapAlignment.spaceBetween,crossAxisAlignment:WrapCrossAlignment.center,spacing:8,runSpacing:6,children:[Text(logged?'Logged':'Not logged',style:TextStyle(color:status,fontWeight:FontWeight.w700)),OutlinedButton.icon(onPressed:enabled?onToggle:null,icon:MotionStatus(active:logged,normal:Icons.check,confirmed:Icons.undo),label:CareText(logged?'Undo record':'Record dose taken'))])
  ])));
@@ -137,7 +138,7 @@ class DoseSurface extends StatelessWidget{
 class FeatureTile extends StatelessWidget{
  final IconData icon;final String title,subtitle;final VoidCallback onTap;final Color accent;
  const FeatureTile({super.key,required this.icon,required this.title,required this.subtitle,required this.onTap,this.accent=const Color(0xff1559c9)});
- @override Widget build(BuildContext context){final c=Theme.of(context).colorScheme;return Card(child:MotionSurface(onTap:onTap,child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Container(width:45,height:45,decoration:BoxDecoration(color:accent.withOpacity(.13),borderRadius:BorderRadius.circular(15)),child:Icon(icon,color:c.brightness==Brightness.dark?c.primary:accent)),const SizedBox(height:12),CareText(title,style:Theme.of(context).textTheme.titleMedium),const SizedBox(height:3),CareText(subtitle,style:Theme.of(context).textTheme.bodySmall),const SizedBox(height:8),Icon(Icons.arrow_forward_rounded,size:17,color:c.primary)]))));}
+ @override Widget build(BuildContext context){final c=Theme.of(context).colorScheme;return GlassPanel(child:MotionSurface(onTap:onTap,child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Container(width:45,height:45,decoration:BoxDecoration(color:accent.withOpacity(.13),borderRadius:BorderRadius.circular(15)),child:Icon(icon,color:c.brightness==Brightness.dark?c.primary:accent)),const SizedBox(height:12),CareText(title,style:Theme.of(context).textTheme.titleMedium),const SizedBox(height:3),CareText(subtitle,style:Theme.of(context).textTheme.bodySmall),const SizedBox(height:8),Icon(Icons.arrow_forward_rounded,size:17,color:c.primary)]))));}
 }
 class FeatureGrid extends StatelessWidget{
  final List<Widget> items;const FeatureGrid({super.key,required this.items});

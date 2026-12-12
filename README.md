@@ -39,3 +39,6 @@ The reference-inspired health workspace supports separate categories for sample 
 The MotionCore gallery exposes every named preview directly, with related live screen locations. Sample Day is an isolated interactive demonstration, never persisted and never connected to reminders. Main-tab transitions retain mounted pages and do not fade to invisible. See docs/REFERENCE_PORT.md.
 
 The 139 original guide names are provided as search shortcuts only, with no original medical instructions imported. Native medicine entries separate artwork from recorded form, reason, dose text and food notes. Family health records have separate storage keys. Manual as-needed history and allergy records do not calculate medication advice or clear interactions.
+
+## 1.5 FluidCore
+DailyMed structured XML primary reader with exact SET ID verification, openFDA fallback, source-aware offline snapshots, searchable available sections and explicit gaps. Tables/figures require the original label. FluidCore integrates clipped glass navigation, stretching gel indicator, elastic press feedback, gradient surfaces and animated reader sections. Device rendering performance and clinical coverage remain unverified.

@@ -1,7 +1,7 @@
 name: nainom
 description: Your daily dose of care.
 publish_to: none
-version: 1.4.0+14
+version: 1.5.0+15
 environment:
   sdk: '>=3.8.0 <4.0.0'
 dependencies:
@@ -12,6 +12,7 @@ dependencies:
   flutter_secure_storage: 9.2.4
   mobile_scanner: 6.0.11
   flutter_svg: 2.1.0
+  xml: 6.5.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

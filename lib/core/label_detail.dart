@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:xml/xml.dart';
+import 'glass.dart';
 import 'package:flutter/material.dart';
 import 'language.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -30,12 +32,28 @@ const labelSections=<String,String>{
   'stop_use':'When to stop use and seek advice',
   'storage_and_handling':'Storage and handling',
   'information_for_patients':'Patient information',
+  'patient_medication_information':'Patient medication information',
+  'spl_medguide':'Medication guide',
+  'spl_patient_package_insert':'Patient package insert',
+  'instructions_for_use':'Instructions for use',
+  'active_ingredient':'Active ingredients',
+  'inactive_ingredient':'Inactive ingredients',
+  'description':'Description',
+  'clinical_pharmacology':'Clinical pharmacology',
+  'mechanism_of_action':'Mechanism of action',
+  'pharmacokinetics':'Pharmacokinetics',
+  'clinical_studies':'Clinical studies',
+  'nonclinical_toxicology':'Nonclinical toxicology',
+  'how_supplied':'How supplied',
+  'keep_out_of_reach_of_children':'Keep out of reach of children',
+  'other_safety_information':'Other safety information',
 };
 class OfficialLabel {
   final String effective;
   final Map<String,List<String>> sections;
-  final String? savedAt;
-  const OfficialLabel(this.effective,this.sections,{this.savedAt});
+  final String? savedAt;final String sourceName;final Map<String,String> titles;
+  const OfficialLabel(this.effective,this.sections,{this.savedAt,this.sourceName='openFDA',this.titles=const {}});
+  String titleFor(String key)=>titles[key]??labelSections[key]??key;
 }
 OfficialLabel parseOfficialLabel(String body,String expected){
   final j=jsonDecode(body) as Map<String,dynamic>;
@@ -50,7 +68,7 @@ OfficialLabel parseOfficialLabel(String body,String expected){
   }
   return OfficialLabel(row['effective_time']?.toString()??'Not supplied',result);
 }
-Future<OfficialLabel> loadOfficialLabel(String id)async{
+Future<OfficialLabel> loadOpenFda(String id)async{
   if(!RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(id))throw const FormatException('Invalid label id');
   final client=HttpClient()..connectionTimeout=const Duration(seconds:12);
   try{
@@ -64,17 +82,67 @@ Future<OfficialLabel> loadOfficialLabel(String id)async{
   }finally{client.close(force:true);}
 }
 
+// Read the original structured label, not a synthesized drug monograph.
+// Tables and figures are flagged for review in the original, never flattened into dosing instructions.
+String _clean(String value)=>value.replaceAll(RegExp(r'[ \t\r]+'),' ').replaceAll(RegExp(r'\n\s*\n\s*\n+'),'\n\n').trim();
+String _narrative(XmlNode node){
+ if(node is XmlText)return node.value;
+ if(node is XmlElement){
+ final name=node.name.local;
+ if(name=='table')return '\n[Table: consult the original label for all rows, columns and dosing details.]\n';
+ if(name=='renderMultiMedia')return '\n[Figure: consult original label.]\n';
+ final content=node.children.map(_narrative).join();
+ if(name=='paragraph'||name=='item'||name=='br'||name=='caption')return '\n$content\n';
+ return content;
+ }
+ return node.children.map(_narrative).join();
+}
+OfficialLabel parseSplLabel(String body,String expected){
+ if(RegExp(r'<!DOCTYPE|<!ENTITY',caseSensitive:false).hasMatch(body))throw const FormatException('Unsupported XML declaration');
+ final root=XmlDocument.parse(body).rootElement;
+ XmlElement? direct(XmlElement parent,String name){for(final child in parent.childElements){if(child.name.local==name)return child;}return null;}
+ if(root.name.local!='document'||direct(root,'setId')?.getAttribute('root')?.toLowerCase()!=expected.toLowerCase())throw const FormatException('No exact SPL match');
+ final effective=direct(root,'effectiveTime')?.getAttribute('value')??'Not supplied';
+ final sections=<String,List<String>>{},titles=<String,String>{};
+ const codeMap={'34066-1':'boxed_warning','34067-9':'indications_and_usage','34068-7':'dosage_and_administration','43678-2':'dosage_forms_and_strengths','34070-3':'contraindications','43685-7':'warnings_and_precautions','34071-1':'warnings','34084-4':'adverse_reactions','34073-7':'drug_interactions','43683-2':'use_in_specific_populations','34088-5':'overdosage','34089-3':'description','34090-1':'clinical_pharmacology','34092-7':'clinical_studies','34069-5':'how_supplied','34076-0':'information_for_patients'};
+ for(final section in root.descendants.whereType<XmlElement>().where((e)=>e.name.local=='section')){
+ final narrative=direct(section,'text');
+ if(narrative==null)continue;
+ final value=_clean(_narrative(narrative));if(value.isEmpty)continue;
+ final code=direct(section,'code')?.getAttribute('code')??'';
+ final heading=_clean(direct(section,'title')?.innerText??direct(section,'code')?.getAttribute('displayName')??'Label section');
+ final base=codeMap[code]??'spl_${sections.length}';
+ final key=sections.containsKey(base)?'${base}_${sections.length}':base;
+ sections[key]=[value];titles[key]=heading.isEmpty?(labelSections[base]??'Label section'):heading;
+ }
+ if(sections.isEmpty)throw const FormatException('No narrative sections');
+ return OfficialLabel(effective,sections,sourceName:'DailyMed SPL',titles:titles);
+}
+Future<OfficialLabel> loadOfficialLabel(String id)async{
+ if(!RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(id))throw const FormatException('Invalid label id');
+ final client=HttpClient()..connectionTimeout=const Duration(seconds:12);
+ try{
+ final uri=Uri.https('dailymed.nlm.nih.gov','/dailymed/services/v2/spls/$id.xml');
+ final req=await client.getUrl(uri).timeout(const Duration(seconds:15));req.followRedirects=false;
+ final res=await req.close().timeout(const Duration(seconds:15));
+ if(res.statusCode!=200)throw HttpException('SPL unavailable');
+ final bytes=<int>[];
+ await for(final chunk in res.timeout(const Duration(seconds:15))){bytes.addAll(chunk);if(bytes.length>6000000)throw const FormatException('Label too large');}
+ return parseSplLabel(utf8.decode(bytes),id);
+ }catch(_){return loadOpenFda(id);}finally{client.close(force:true);}
+}
+
 class LabelDetailPage extends StatefulWidget{
   final String title,setId,published;final Uri source;
   const LabelDetailPage({super.key,required this.title,required this.setId,required this.published,required this.source});
   @override State<LabelDetailPage> createState()=>_LabelDetailPageState();
 }
 class _LabelDetailPageState extends State<LabelDetailPage>{
-  late Future<OfficialLabel> request;bool cacheBusy=false;
+  late Future<OfficialLabel> request;bool cacheBusy=false;String filter='';
   static const cacheKey='offline_labels_v1';
   Future<List<Map<String,dynamic>>> cache()async{final prefs=await SharedPreferences.getInstance();final raw=await RecordStore.readTool(prefs,cacheKey);return (jsonDecode(raw) as List).map((v)=>Map<String,dynamic>.from(v as Map)).toList();}
-  Future<OfficialLabel> offline()async{final rows=await cache();final row=rows.firstWhere((r)=>r['setid']==widget.setId);final sections=(row['sections'] as Map).map((k,v)=>MapEntry(k as String,List<String>.from(v as List)));return OfficialLabel(row['effective'] as String,sections,savedAt:row['savedAt'] as String);}
-  Future<void> saveOffline(OfficialLabel data)async{if(cacheBusy)return;setState(()=>cacheBusy=true);try{final rows=await cache();rows.removeWhere((r)=>r['setid']==widget.setId);rows.insert(0,{'setid':widget.setId,'effective':data.effective,'sections':data.sections,'savedAt':DateTime.now().toIso8601String()});if(rows.length>8)rows.removeRange(8,rows.length);final raw=jsonEncode(rows);if(utf8.encode(raw).length>900000)throw StateError('Cache full');await RecordStore.writeTool(cacheKey,raw);if(mounted)careToast(context,'Offline copy saved');}catch(_){if(mounted)careToast(context,'Could not save offline copy. Storage limit may be reached.',error:true);}finally{if(mounted)setState(()=>cacheBusy=false);}}
+  Future<OfficialLabel> offline()async{final rows=await cache();final row=rows.firstWhere((r)=>r['setid']==widget.setId);final sections=(row['sections'] as Map).map((k,v)=>MapEntry(k as String,List<String>.from(v as List)));return OfficialLabel(row['effective'] as String,sections,savedAt:row['savedAt'] as String,sourceName:row['sourceName'] as String? ?? 'openFDA',titles:Map<String,String>.from(row['titles'] as Map? ?? {}));}
+  Future<void> saveOffline(OfficialLabel data)async{if(cacheBusy)return;setState(()=>cacheBusy=true);try{final rows=await cache();rows.removeWhere((r)=>r['setid']==widget.setId);rows.insert(0,{'setid':widget.setId,'effective':data.effective,'sections':data.sections,'sourceName':data.sourceName,'titles':data.titles,'savedAt':DateTime.now().toIso8601String()});if(rows.length>8)rows.removeRange(8,rows.length);final raw=jsonEncode(rows);if(utf8.encode(raw).length>900000)throw StateError('Cache full');await RecordStore.writeTool(cacheKey,raw);if(mounted)careToast(context,'Offline copy saved');}catch(_){if(mounted)careToast(context,'Could not save offline copy. Storage limit may be reached.',error:true);}finally{if(mounted)setState(()=>cacheBusy=false);}}
   Future<void> removeOffline()async{if(cacheBusy)return;setState(()=>cacheBusy=true);try{final rows=await cache();rows.removeWhere((r)=>r['setid']==widget.setId);await RecordStore.writeTool(cacheKey,jsonEncode(rows));if(mounted){careToast(context,'Offline copy removed');setState(()=>request=loadOfficialLabel(widget.setId));}}catch(_){if(mounted)careToast(context,'Could not remove copy.',error:true);}finally{if(mounted)setState(()=>cacheBusy=false);}}
   @override void initState(){super.initState();request=loadOfficialLabel(widget.setId);}
   Future<void> openSource()async{try{if(!await launchUrl(widget.source,mode:LaunchMode.externalApplication))throw StateError('Unavailable');}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Could not open full label.')));}}
@@ -89,13 +157,19 @@ class _LabelDetailPageState extends State<LabelDetailPage>{
       if(snapshot.connectionState!=ConnectionState.done)return const Card(child:Padding(padding:EdgeInsets.all(20),child:LoadingSkeleton(label:'Retrieving official label sections')));
       if(snapshot.hasError||!snapshot.hasData)return Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(children:[const Text('The requested online label or offline copy is unavailable. This does not mean information is absent. Try refreshing or open the complete source.'),TextButton(onPressed:()=>setState(()=>request=loadOfficialLabel(widget.setId)),child:const CareText('Retry'))])));
       final data=snapshot.data!;
+      final visible=data.sections.entries.where((e)=>e.key!='boxed_warning'&&(filter.isEmpty||data.titleFor(e.key).toLowerCase().contains(filter)||e.value.any((s)=>s.toLowerCase().contains(filter)))).toList();
       return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-        Text('Source: openFDA drug labeling · effective date ${data.effective}',style:Theme.of(context).textTheme.labelMedium),
+        GlassPanel(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('${data.sections.length} available sections',style:Theme.of(context).textTheme.headlineSmall),Text('Source: ${data.sourceName} · effective date ${data.effective}'),const Text('Only information supplied by this exact product label is displayed. Missing sections are not evidence of safety.')])),
         if(data.savedAt!=null)...[Text('Offline snapshot saved ${data.savedAt}. It may be outdated. Verify the current source before relying on it.',style:TextStyle(color:Theme.of(context).colorScheme.error)),TextButton(onPressed:cacheBusy?null:removeOffline,child:const CareText('Remove offline copy'))]else OutlinedButton.icon(onPressed:cacheBusy?null:()=>saveOffline(data),icon:const Icon(Icons.download_outlined),label:const CareText('Save offline copy')),
         const Text('Up to eight selected snapshots can be saved; older copies are removed when the limit is reached.'),
         const SizedBox(height:8),
         if(data.sections.containsKey('boxed_warning'))Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(children:[Icon(Icons.warning_amber_rounded,color:Theme.of(context).colorScheme.error),const SizedBox(width:8),const Expanded(child:Text('Boxed warning',style:TextStyle(fontWeight:FontWeight.bold)))]),const SizedBox(height:8),SelectableText(data.sections['boxed_warning']!.join('\n\n'))]))),
-        for(final e in labelSections.entries.where((e)=>e.key!='boxed_warning'))Padding(padding:const EdgeInsets.only(top:8),child:Card(child:ExpansionTile(title:Text(e.value),subtitle:Text(data.sections.containsKey(e.key)?'Official label text':'Section not returned'),children:[Padding(padding:const EdgeInsets.fromLTRB(16,0,16,16),child:SelectableText(data.sections[e.key]?.join('\n\n')??'Not available in this response. Consult the full label and pharmacist.'))]))),
+        const SizedBox(height:10),
+        TextField(onChanged:(v)=>setState(()=>filter=v.trim().toLowerCase()),decoration:const InputDecoration(prefixIcon:Icon(Icons.search),labelText:'Find in this label')),
+        const SizedBox(height:8),
+        if(visible.isEmpty)const Text('No matching sections. Clear the search or consult the full source.'),
+        for(final e in visible)Padding(key:ValueKey(e.key),padding:const EdgeInsets.only(top:9),child:GlassSection(title:data.titleFor(e.key),subtitle:'Official source text',child:SelectableText(e.value.join('\n\n')))),
+        ExpansionTile(title:const Text('Information not returned as separate fields'),children:[Padding(padding:const EdgeInsets.all(12),child:Text('Some information may appear under different headings or only in the original. Missing fields: ${labelSections.entries.where((e)=>!data.sections.containsKey(e.key)).map((e)=>e.value).join(', ')}'))]),
         const SizedBox(height:12),const Text('This is a partial reader, not a comprehensive encyclopedia or interaction assessment. Tables, figures and other information may only be available in the complete label.')
       ]);
     })

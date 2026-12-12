@@ -47,7 +47,7 @@ class MotionSurface extends StatefulWidget {
 class _MotionSurfaceState extends State<MotionSurface> {
   bool down=false;
   void press(bool v){if(mounted&&v!=down)setState(()=>down=v);}
-  @override Widget build(BuildContext context)=>AnimatedScale(scale:(down && !MediaQuery.disableAnimationsOf(context)) ? 0.975 : 1.0,duration:MotionCore.duration(context,125),curve:Curves.easeOut,child:Material(type:MaterialType.transparency,child:InkWell(borderRadius:widget.radius,onTap:widget.onTap,onHighlightChanged:press,child:widget.child)));
+  @override Widget build(BuildContext context)=>TweenAnimationBuilder<double>(tween:Tween(end:(down && !MediaQuery.disableAnimationsOf(context)) ? 1.0 : 0.0),duration:MotionCore.duration(context,down?125:340),curve:down?Curves.easeOutCubic:Curves.easeOutBack,builder:(context,t,child)=>Transform(transform:Matrix4.diagonal3Values(1-.035*t,1-.055*t,1),alignment:Alignment.center,child:child),child:Material(type:MaterialType.transparency,child:InkWell(borderRadius:widget.radius,onTap:widget.onTap,onHighlightChanged:press,child:widget.child)));
 }
 
 class MotionIntensity extends InheritedWidget {

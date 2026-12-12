@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'language.dart';
 import 'motion.dart';
 import 'experience.dart';
+import 'glass.dart';
 
 class Azure {
   static const blue=Color(0xff1a63d8), deep=Color(0xff0b3f9e), sky=Color(0xff39bdf5), navy=Color(0xff081a32);
@@ -45,7 +46,7 @@ class EmptyPanel extends StatelessWidget {
 class ToolTile extends StatelessWidget {
   final IconData icon;final String title,subtitle;final VoidCallback onTap;
   const ToolTile({super.key,required this.icon,required this.title,required this.subtitle,required this.onTap});
-  @override Widget build(BuildContext context)=>Card(child:MotionSurface(radius:BorderRadius.circular(24),onTap:onTap,child:Padding(padding:const EdgeInsets.all(15),child:Row(children:[Container(width:49,height:49,decoration:BoxDecoration(color:Theme.of(context).colorScheme.primaryContainer,borderRadius:BorderRadius.circular(16)),child:Icon(icon,color:Theme.of(context).colorScheme.onPrimaryContainer)),const SizedBox(width:13),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[CareText(title,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)),CareText(subtitle,style:Theme.of(context).textTheme.bodySmall)])),const Icon(Icons.chevron_right_rounded)]))));
+  @override Widget build(BuildContext context)=>GlassPanel(child:MotionSurface(radius:BorderRadius.circular(24),onTap:onTap,child:Padding(padding:const EdgeInsets.all(15),child:Row(children:[Container(width:49,height:49,decoration:BoxDecoration(color:Theme.of(context).colorScheme.primaryContainer,borderRadius:BorderRadius.circular(16)),child:Icon(icon,color:Theme.of(context).colorScheme.onPrimaryContainer)),const SizedBox(width:13),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[CareText(title,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)),CareText(subtitle,style:Theme.of(context).textTheme.bodySmall)])),const Icon(Icons.chevron_right_rounded)]))));
 }
 class DateStrip extends StatelessWidget {
   final DateTime selected; final ValueChanged<DateTime> onChange;
@@ -137,14 +138,17 @@ class CareNav extends StatelessWidget {
   @override Widget build(BuildContext context){
     final c=Theme.of(context).colorScheme;
     Widget nav(int i)=>Expanded(child:Semantics(selected:selected==i,button:true,label:tr(context,labels[i]),child:MotionSurface(onTap:()=>onChange(i),child:Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Column(mainAxisSize:MainAxisSize.min,children:[
-      AnimatedContainer(duration:MotionCore.duration(context,220),curve:Curves.easeOutCubic,width:selected==i?44:35,height:32,decoration:BoxDecoration(borderRadius:BorderRadius.circular(12),color:selected==i?c.primaryContainer:Colors.transparent),child:AnimatedSwitcher(duration:MotionCore.duration(context,170),child:Icon(selected==i?active[i]:icons[i],key:ValueKey(selected==i),color:selected==i?c.primary:c.onSurfaceVariant,size:22))),
+      SizedBox(height:32,child:AnimatedSwitcher(duration:MotionCore.duration(context,180),transitionBuilder:(child,a)=>ScaleTransition(scale:Tween<double>(begin:.85,end:1).animate(a),child:child),child:Icon(selected==i?active[i]:icons[i],key:ValueKey(selected==i),color:selected==i?c.primary:c.onSurfaceVariant,size:23))),
       const SizedBox(height:4),CareText(labels[i],maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:10,fontWeight:selected==i?FontWeight.w800:FontWeight.w600,color:selected==i?c.primary:c.onSurfaceVariant))
     ])))));
-    return SafeArea(top:false,child:Container(padding:const EdgeInsets.fromLTRB(7,7,7,6),decoration:BoxDecoration(color:c.surface,border:Border(top:BorderSide(color:c.outlineVariant)),boxShadow:const [BoxShadow(color:Color(0x22072e55),blurRadius:20,offset:Offset(0,-5))]),child:Row(children:[
-      nav(0),nav(1),
-      if(onAdd!=null)Expanded(child:Semantics(button:true,label:'Add medicine',child:MotionSurface(onTap:onAdd!,radius:BorderRadius.circular(24),child:Padding(padding:const EdgeInsets.symmetric(horizontal:3),child:Column(mainAxisSize:MainAxisSize.min,children:[Container(width:44,height:44,decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xff1a63d8),Color(0xff0b3f9e)]),borderRadius:BorderRadius.circular(17),boxShadow:const [BoxShadow(color:Color(0x551559c9),blurRadius:10,offset:Offset(0,3))]),child:const Icon(Icons.add_rounded,color:Colors.white,size:28)),const SizedBox(height:2),const CareText('Add',style:TextStyle(fontSize:10,fontWeight:FontWeight.bold))]))))),
-      nav(2),nav(3),nav(4)
-    ])));
+    final hasAdd=onAdd!=null;
+    return SafeArea(top:false,child:Padding(padding:const EdgeInsets.fromLTRB(9,4,9,7),child:GlassPanel(blur:true,radius:28,padding:const EdgeInsets.all(6),child:Stack(children:[
+      Positioned.fill(child:GelIndicator(slot:selected+(hasAdd&&selected>=2?1:0),count:hasAdd?6:5)),
+      Row(children:[nav(0),nav(1),
+      if(hasAdd)Expanded(child:Semantics(button:true,label:'Add medicine',child:MotionSurface(onTap:onAdd!,child:Padding(padding:const EdgeInsets.symmetric(horizontal:3),child:Column(mainAxisSize:MainAxisSize.min,children:[
+        Container(width:42,height:42,decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xff61c4ff),Color(0xff1559c9),Color(0xff073b95)],begin:Alignment.topLeft,end:Alignment.bottomRight),borderRadius:BorderRadius.circular(16),border:Border.all(color:Colors.white54),boxShadow:const [BoxShadow(color:Color(0x551559c9),blurRadius:10,offset:Offset(0,3))]),child:const Icon(Icons.add_rounded,color:Colors.white,size:28)),const SizedBox(height:2),const CareText('Add',style:TextStyle(fontSize:10,fontWeight:FontWeight.bold))
+      ]))))),nav(2),nav(3),nav(4)])
+    ]))));
   }
 }
 class QuickAction extends StatelessWidget{
