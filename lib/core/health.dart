@@ -21,6 +21,8 @@ const healthKinds=[
  HealthKind('notes','Care notes','Title','Care instructions or observations',Icons.edit_note_rounded),
  HealthKind('visits','Doctor visits','Doctor or clinic','Questions and appointment details',Icons.event_available_outlined),
  HealthKind('vaccines','Vaccinations','Vaccine name','Location or next appointment',Icons.vaccines_outlined),
+ HealthKind('allergies','Allergies','Substance as recorded','Recorded reaction',Icons.health_and_safety_outlined),
+ HealthKind('prn','As-needed history','Medicine as recorded','Amount already taken and time',Icons.history_rounded),
  HealthKind('documents','Document index','Document name','Where the document is stored',Icons.folder_open_outlined),
 ];
 class HealthEntry{
@@ -30,12 +32,12 @@ class HealthEntry{
  factory HealthEntry.fromJson(Map<String,dynamic> j)=>HealthEntry(id:j['id'] as String,kind:j['kind'] as String,title:j['title'] as String,value:j['value'] as String,note:j['note'] as String,date:j['date'] as String,unit:j['unit'] as String? ?? '');
 }
 class HealthWorkspace extends StatefulWidget{
- final SharedPreferences prefs;
- const HealthWorkspace({super.key,required this.prefs});
+ final SharedPreferences prefs;final String? profileId;final String? profileName;
+ const HealthWorkspace({super.key,required this.prefs,this.profileId,this.profileName});
  @override State<HealthWorkspace> createState()=>_HealthWorkspaceState();
 }
 class _HealthWorkspaceState extends State<HealthWorkspace>{
- static const key='health_workspace_v1';
+ String get key=>widget.profileId==null?'health_workspace_v1':'health_workspace_family_${widget.profileId}';
  List<HealthEntry> records=[];String active='vitals';bool busy=true,failed=false;
  @override void initState(){super.initState();load();}
  Future<void> load()async{
@@ -68,13 +70,15 @@ class _HealthWorkspaceState extends State<HealthWorkspace>{
  final kind=healthKinds.firstWhere((k)=>k.id==active);
  final rows=records.where((r)=>r.kind==active).toList()..sort((a,b)=>b.date.compareTo(a.date));
  return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
- Text('Health records',style:Theme.of(context).textTheme.headlineMedium),
- const SizedBox(height:6),const Text('Personal sample records only. Values are not interpreted or diagnosed. Keep the original medical documents.'),
+ Text(widget.profileName==null?'Health records':'${widget.profileName}: health records',style:Theme.of(context).textTheme.headlineMedium),
+ const SizedBox(height:6),const Text('Sample records only. Values are not interpreted or diagnosed. Keep the original medical documents.'),
  const SizedBox(height:16),
  FeatureGrid(items:[for(final k in healthKinds)FeatureTile(icon:k.icon,title:k.title,subtitle:'${records.where((r)=>r.kind==k.id).length} records',accent:k.id==active?const Color(0xff1559c9):const Color(0xff168e86),onTap:()=>setState(()=>active=k.id))]),
  const SizedBox(height:18),
  Row(children:[Expanded(child:Text(kind.title,style:Theme.of(context).textTheme.titleLarge)),FilledButton.icon(onPressed:busy||failed?null:()=>edit(kind),icon:const Icon(Icons.add),label:const CareText('Add'))]),
  const SizedBox(height:12),
+ if(active=='prn')const Padding(padding:EdgeInsets.only(bottom:10),child:Text('Log only doses already taken. No next-dose, limit, or safety calculation is provided.')),
+ if(active=='allergies')const Padding(padding:EdgeInsets.only(bottom:10),child:Text('These are personal records, not verified allergies. Consult a clinician before changing treatment.')),
  if(busy)const LinearProgressIndicator(),
  if(failed)const Text('Records could not be loaded. Editing is disabled.'),
  if(rows.isEmpty&&!busy)Card(child:Padding(padding:const EdgeInsets.all(20),child:Column(children:[const KapBuddy(size:82),const Text('No records yet'),const SizedBox(height:7),Text('Add a sample ${kind.title.toLowerCase()} record to explore this section.',textAlign:TextAlign.center)]))),

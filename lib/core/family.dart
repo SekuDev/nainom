@@ -8,6 +8,8 @@ import 'motion.dart';
 import 'experience.dart';
 import 'package:flutter/services.dart';
 import 'time_core.dart';
+import 'health.dart';
+import 'visual.dart';
 
 class FamilyProfile {
  final String id,name;
@@ -72,11 +74,12 @@ class _FamilyPageState extends State<FamilyPage>{
  Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
  Text(profile.name,style:Theme.of(context).textTheme.titleLarge),const SizedBox(height:8),Text('${profile.schedules.length} separate schedule entries'),
  FilledButton.icon(onPressed:busy||failed?null:()=>edit(profile),icon:const Icon(Icons.add),label:const CareText('Add schedule')),
- TextButton(onPressed:busy||failed?null:()async{if(await confirm('Remove profile?','All sample schedules and logs for this profile will be deleted.')&&mounted)await persist(profiles.where((p)=>p.id!=profile.id).toList());},child:const CareText('Remove profile'))
+ OutlinedButton.icon(onPressed:busy||failed?null:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:Text(profile.name)),body:SafeArea(child:SingleChildScrollView(padding:const EdgeInsets.all(18),child:HealthWorkspace(prefs:widget.prefs,profileId:profile.id,profileName:profile.name)))))),icon:const Icon(Icons.monitor_heart_outlined),label:const Text('Health records')),
+ TextButton(onPressed:busy||failed?null:()async{if(await confirm('Remove profile?','All sample schedules, logs and health records for this profile will be deleted.')&&mounted){try{await RecordStore.writeTool('health_workspace_family_${profile.id}','[]');if(mounted)await persist(profiles.where((p)=>p.id!=profile.id).toList());}catch(_){if(mounted)careToast(context,'Could not remove profile health records.',error:true);}}},child:const CareText('Remove profile'))
  ]))),
  const SizedBox(height:12),
  for(final m in profile.schedules)Padding(padding:const EdgeInsets.only(bottom:8),child:Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
- ListTile(contentPadding:EdgeInsets.zero,title:Text(m.name),subtitle:Text('${TimeOfDay(hour:m.hour,minute:m.minute).format(context)} · ${m.strength}'),trailing:DrawnCheck(checked:profile.logged.contains(m.doseKey(today)))),
+ ListTile(contentPadding:EdgeInsets.zero,leading:MedicineArt(form:m.displayForm,color:m.artColor,accent:m.artAccent,size:48),title:Text(m.name),subtitle:Text('${TimeOfDay(hour:m.hour,minute:m.minute).format(context)} · ${m.strength}'),trailing:DrawnCheck(checked:profile.logged.contains(m.doseKey(today)))),
  Text(m.dueOn(today)?'Scheduled today':'Not scheduled today'),
  Wrap(spacing:6,children:[
  OutlinedButton(onPressed:busy||failed||!m.dueOn(today)?null:()async{final key=m.doseKey(today);final undo=profile.logged.contains(key);if(await confirm(undo?'Undo record?':'Record a dose?',undo?'Remove the record only. This does not mean another dose is needed.':'Confirm only an already taken sample dose.')&&mounted){final log={...profile.logged};if(undo){log.remove(key);}else{log.add(key);}await update(FamilyProfile(profile.id,profile.name,profile.schedules,log));}},child:Text(profile.logged.contains(m.doseKey(today))?'Undo record':'Record dose')),

@@ -4,15 +4,16 @@ String dateKey(DateTime d) => '${d.year}-${d.month.toString().padLeft(2,'0')}-${
 
 class Medication {
   final String id, name, ingredient, instruction;
-  final String strength, form, startDate, endDate;
+  final String strength, form, startDate, endDate, artForm, reason, doseText, mealNote;
   final int hour, minute, artColor, artAccent;
   final List<int> weekdays;
-  const Medication({required this.id, required this.name, required this.ingredient, required this.instruction, required this.hour, required this.minute, this.weekdays = const [1,2,3,4,5,6,7], this.strength='', this.form='', this.startDate='', this.endDate='', this.artColor=0, this.artAccent=10});
+  const Medication({required this.id, required this.name, required this.ingredient, required this.instruction, required this.hour, required this.minute, this.weekdays = const [1,2,3,4,5,6,7], this.strength='', this.form='', this.startDate='', this.endDate='', this.artColor=0, this.artAccent=10, this.artForm='', this.reason='', this.doseText='', this.mealNote=''});
+  String get displayForm=>artForm.isEmpty?form:artForm;
   bool activeOn(DateTime date){final key=dateKey(date);return (startDate.isEmpty||key.compareTo(startDate)>=0)&&(endDate.isEmpty||key.compareTo(endDate)<=0);}
   bool dueOn(DateTime date)=>weekdays.contains(date.weekday)&&activeOn(date);
   String doseKey(DateTime date) => '$id:${dateKey(date)}';
-  Map<String,dynamic> toJson()=>{'id':id,'name':name,'ingredient':ingredient,'instruction':instruction,'hour':hour,'minute':minute,'weekdays':weekdays,'strength':strength,'form':form,'startDate':startDate,'endDate':endDate,'artColor':artColor,'artAccent':artAccent};
-  factory Medication.fromJson(Map<String,dynamic> j)=>Medication(id:j['id'] as String,name:j['name'] as String,ingredient:j['ingredient'] as String,instruction:j['instruction'] as String,hour:j['hour'] as int,minute:j['minute'] as int,weekdays:List<int>.from(j['weekdays'] as List),strength:j['strength'] as String? ?? '',form:j['form'] as String? ?? '',startDate:j['startDate'] as String? ?? '',endDate:j['endDate'] as String? ?? '',artColor:j['artColor'] as int? ?? 0,artAccent:j['artAccent'] as int? ?? 10);
+  Map<String,dynamic> toJson()=>{'id':id,'name':name,'ingredient':ingredient,'instruction':instruction,'hour':hour,'minute':minute,'weekdays':weekdays,'strength':strength,'form':form,'startDate':startDate,'endDate':endDate,'artColor':artColor,'artAccent':artAccent,'artForm':artForm,'reason':reason,'doseText':doseText,'mealNote':mealNote};
+  factory Medication.fromJson(Map<String,dynamic> j)=>Medication(id:j['id'] as String,name:j['name'] as String,ingredient:j['ingredient'] as String,instruction:j['instruction'] as String,hour:j['hour'] as int,minute:j['minute'] as int,weekdays:List<int>.from(j['weekdays'] as List),strength:j['strength'] as String? ?? '',form:j['form'] as String? ?? '',startDate:j['startDate'] as String? ?? '',endDate:j['endDate'] as String? ?? '',artColor:j['artColor'] as int? ?? 0,artAccent:j['artAccent'] as int? ?? 10,artForm:j['artForm'] as String? ?? '',reason:j['reason'] as String? ?? '',doseText:j['doseText'] as String? ?? '',mealNote:j['mealNote'] as String? ?? '');
 }
 
 List<List<Medication>> matchingIngredients(List<Medication> meds) {
