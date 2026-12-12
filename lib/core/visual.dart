@@ -46,18 +46,18 @@ class _MedicinePainter extends CustomPainter{
  @override bool shouldRepaint(covariant _MedicinePainter old)=>old.form!=form||old.a!=a||old.b!=b;
 }
 class KapBuddy extends StatefulWidget{
- final double size;const KapBuddy({super.key,this.size=84});
+ final double size,gaze;final bool alert;const KapBuddy({super.key,this.size=84,this.gaze=0,this.alert=false});
  @override State<KapBuddy> createState()=>_KapBuddyState();
 }
 class _KapBuddyState extends State<KapBuddy> with SingleTickerProviderStateMixin{
  late final AnimationController c;
  @override void initState(){super.initState();c=AnimationController(vsync:this,duration:const Duration(milliseconds:1800));}
- @override void didChangeDependencies(){super.didChangeDependencies();if(MediaQuery.disableAnimationsOf(context)){c.stop();c.value=0;}else if(!c.isAnimating){c.repeat(reverse:true);}}
+ @override void didChangeDependencies(){super.didChangeDependencies();if(MediaQuery.disableAnimationsOf(context)||!TickerMode.of(context)){c.stop();c.value=0;}else if(!c.isAnimating){c.repeat(reverse:true);}}
  @override void dispose(){c.dispose();super.dispose();}
- @override Widget build(BuildContext context)=>ExcludeSemantics(child:SizedBox(width:widget.size,height:widget.size,child:AnimatedBuilder(animation:c,builder:(_,__)=>CustomPaint(painter:_KapPainter(c.value)))));
+ @override Widget build(BuildContext context)=>ExcludeSemantics(child:SizedBox(width:widget.size,height:widget.size,child:TweenAnimationBuilder<double>(tween:Tween(end:widget.gaze),duration:MotionCore.duration(context,280),curve:Curves.easeOutCubic,builder:(context,gaze,_)=>AnimatedBuilder(animation:c,builder:(_,__)=>CustomPaint(painter:_KapPainter(c.value,gaze,widget.alert))))));
 }
 class _KapPainter extends CustomPainter{
- final double t;_KapPainter(this.t);
+ final double t,gaze;final bool alert;_KapPainter(this.t,this.gaze,this.alert);
  @override void paint(Canvas c,Size s){
  c.save();c.scale(s.width/100,s.height/100);
  final p=Paint()..isAntiAlias=true;
@@ -66,17 +66,17 @@ class _KapPainter extends CustomPainter{
  p.color=const Color(0x180b3f9e);c.drawOval(const Rect.fromLTWH(28,89,44,7),p);
  c.translate(0,-4*math.sin(t*math.pi/2));
  line(const Offset(27,62),const Offset(16,72),const Color(0xffe6d8ba),6);
- line(const Offset(73,62),const Offset(84,69),const Color(0xffe6d8ba),6);
+ line(const Offset(73,62),Offset(84,alert?52+4*math.sin(t*math.pi):69),const Color(0xffe6d8ba),6);
  line(const Offset(40,84),const Offset(40,91),const Color(0xff1559c9),5);line(const Offset(60,84),const Offset(60,91),const Color(0xff1559c9),5);
  final capsule=RRect.fromRectAndRadius(const Rect.fromLTWH(24,12,52,74),const Radius.circular(26));
  c.save();c.clipRRect(capsule);p.shader=const LinearGradient(colors:[Color(0xfffffaf1),Color(0xffe6dfd0)],begin:Alignment.topLeft,end:Alignment.bottomRight).createShader(const Rect.fromLTWH(24,12,52,74));c.drawRect(const Rect.fromLTWH(24,12,52,74),p);p.shader=const LinearGradient(colors:[Color(0xff68a3ff),Color(0xff1559c9)]).createShader(const Rect.fromLTWH(24,12,52,30));c.drawRect(const Rect.fromLTWH(24,12,52,30),p);p.shader=null;c.restore();
  line(const Offset(34,23),const Offset(34,35),Colors.white.withOpacity(.7),5);
- dot(41,54,3.8,const Color(0xff102844));dot(59,54,3.8,const Color(0xff102844));dot(42,52,1.2,Colors.white);dot(60,52,1.2,Colors.white);
+ final look=3*gaze.clamp(-1.0,1.0);dot(41+look,54,3.8,const Color(0xff102844));dot(59+look,54,3.8,const Color(0xff102844));dot(42+look,52,1.2,Colors.white);dot(60+look,52,1.2,Colors.white);
  dot(34,62,3.6,const Color(0xfff2a0ac));dot(66,62,3.6,const Color(0xfff2a0ac));
  p..color=const Color(0xff102844)..style=PaintingStyle.stroke..strokeWidth=2.2..strokeCap=StrokeCap.round;c.drawPath(Path()..moveTo(45,63)..quadraticBezierTo(50,68,55,63),p);
  c.restore();
  }
- @override bool shouldRepaint(covariant _KapPainter old)=>old.t!=t;
+ @override bool shouldRepaint(covariant _KapPainter old)=>old.t!=t||old.gaze!=gaze||old.alert!=alert;
 }
 class PulseDashboard extends StatelessWidget{
  final int done,total;final String date,next;final VoidCallback onOpen;

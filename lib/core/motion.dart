@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 class MotionCore {
@@ -44,10 +45,30 @@ class MotionSurface extends StatefulWidget {
   const MotionSurface({super.key,required this.child,required this.onTap,this.radius=const BorderRadius.all(Radius.circular(22))});
   @override State<MotionSurface> createState()=>_MotionSurfaceState();
 }
-class _MotionSurfaceState extends State<MotionSurface> {
-  bool down=false;
-  void press(bool v){if(mounted&&v!=down)setState(()=>down=v);}
-  @override Widget build(BuildContext context)=>TweenAnimationBuilder<double>(tween:Tween(end:(down && !MediaQuery.disableAnimationsOf(context)) ? 1.0 : 0.0),duration:MotionCore.duration(context,down?125:340),curve:down?Curves.easeOutCubic:Curves.easeOutBack,builder:(context,t,child)=>Transform(transform:Matrix4.diagonal3Values(1-.035*t,1-.055*t,1),alignment:Alignment.center,child:child),child:Material(type:MaterialType.transparency,child:InkWell(borderRadius:widget.radius,onTap:widget.onTap,onHighlightChanged:press,child:widget.child)));
+class _MotionSurfaceState extends State<MotionSurface> with SingleTickerProviderStateMixin {
+ late final AnimationController pressure;
+ bool down=false;
+ Offset anchor=Offset.zero;
+ @override void initState(){super.initState();pressure=AnimationController.unbounded(vsync:this,value:0);}
+ @override void didChangeDependencies(){super.didChangeDependencies();if(MediaQuery.disableAnimationsOf(context)){pressure.stop();pressure.value=0;}}
+ @override void dispose(){pressure.dispose();super.dispose();}
+ void press(bool value){
+  if(!mounted||down==value)return;
+  down=value;
+  if(MediaQuery.disableAnimationsOf(context)){pressure.stop();pressure.value=0;return;}
+  final factor=MotionIntensity.of(context);
+  if(value){pressure.animateTo(1,duration:MotionCore.duration(context,105),curve:Curves.easeOutCubic);}
+  else{
+   final spring=SpringDescription(mass:1,stiffness:340/(factor*factor),damping:19/factor);
+   pressure.animateWith(SpringSimulation(spring,pressure.value,0,0,tolerance:const Tolerance(distance:.003,velocity:.003)));
+  }
+ }
+ @override Widget build(BuildContext context)=>Listener(
+  onPointerDown:(event){if(!MediaQuery.disableAnimationsOf(context)){final size=context.size;if(size!=null&&!size.isEmpty){setState(()=>anchor=Offset((event.localPosition.dx/size.width*2-1).clamp(-1.0,1.0).toDouble(),(event.localPosition.dy/size.height*2-1).clamp(-1.0,1.0).toDouble()));}}},
+  child:AnimatedBuilder(animation:pressure,child:Material(type:MaterialType.transparency,child:InkWell(borderRadius:widget.radius,onTap:widget.onTap,onHighlightChanged:press,child:widget.child)),builder:(context,child){
+   final t=MediaQuery.disableAnimationsOf(context)?0.0:pressure.value.clamp(-.25,1.15).toDouble();
+   return Transform(alignment:Alignment.center,transform:Matrix4.identity()..setEntry(3,2,.001)..rotateX(-anchor.dy*.045*t)..rotateY(anchor.dx*.045*t)..scale(1-.033*t,1-.052*t),child:child);
+  }));
 }
 
 class MotionIntensity extends InheritedWidget {

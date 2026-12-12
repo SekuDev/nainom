@@ -44,3 +44,6 @@ The 139 original guide names are provided as search shortcuts only, with no orig
 DailyMed structured XML primary reader with exact SET ID verification, openFDA fallback, source-aware offline snapshots, searchable available sections and explicit gaps. Tables/figures require the original label. FluidCore integrates clipped glass navigation, stretching gel indicator, elastic press feedback, gradient surfaces and animated reader sections. Device rendering performance and clinical coverage remain unverified.
 
 FluidCore runtime effect: a bounded custom fragment shader on dashboard, section heroes and intro, with painter fallback; visible gel navigation and glass tool surfaces. Current numeric dose totals display actual records, not intermediate animated percentages. All boxed-warning sections stay visible during search. No framework migration or paid rendering service introduced.
+
+## 1.6 interaction craft
+Original Kap guide connects real app tools using a character that responds to selection; shared press feedback uses physical spring simulations and touch-position tilt. Hidden tabs suspend Kap animation. AGENTS.md records the reusable product design and release standard, drawing on public case studies without copying their assets or code. Physical-device performance still requires testing.
