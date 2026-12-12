@@ -130,7 +130,7 @@ class DoseSurface extends StatelessWidget{
  final status=logged?const Color(0xff0a8f63):c.primary;
  return AnimatedContainer(duration:MotionCore.duration(context,280),decoration:BoxDecoration(color:c.surface,borderRadius:BorderRadius.circular(22),border:Border.all(color:logged?status.withOpacity(.65):c.outlineVariant),boxShadow:[BoxShadow(color:c.shadow.withOpacity(.055),blurRadius:12,offset:const Offset(0,4))]),child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
  Row(crossAxisAlignment:CrossAxisAlignment.start,children:[MedicineArt(form:med.form,color:med.artColor,accent:med.artAccent),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(med.name,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)),if(med.strength.isNotEmpty)Text(med.strength,style:Theme.of(context).textTheme.bodySmall),Text(TimeOfDay(hour:med.hour,minute:med.minute).format(context),style:TextStyle(color:c.primary,fontWeight:FontWeight.w800)),if(med.instruction.isNotEmpty)Text(med.instruction)])),const SizedBox(width:4),DrawnCheck(checked:logged)]),
- const SizedBox(height:10),Row(children:[Expanded(child:Text(logged?'Logged':'Not logged',style:TextStyle(color:status,fontWeight:FontWeight.w700))),OutlinedButton.icon(onPressed:enabled?onToggle:null,icon:MotionStatus(active:logged,normal:Icons.check,confirmed:Icons.undo),label:CareText(logged?'Undo record':'Record dose taken'))])
+ const SizedBox(height:10),Wrap(alignment:WrapAlignment.spaceBetween,crossAxisAlignment:WrapCrossAlignment.center,spacing:8,runSpacing:6,children:[Text(logged?'Logged':'Not logged',style:TextStyle(color:status,fontWeight:FontWeight.w700)),OutlinedButton.icon(onPressed:enabled?onToggle:null,icon:MotionStatus(active:logged,normal:Icons.check,confirmed:Icons.undo),label:CareText(logged?'Undo record':'Record dose taken'))])
  ])));
  }
 }
@@ -142,4 +142,29 @@ class FeatureTile extends StatelessWidget{
 class FeatureGrid extends StatelessWidget{
  final List<Widget> items;const FeatureGrid({super.key,required this.items});
  @override Widget build(BuildContext context)=>LayoutBuilder(builder:(context,box){final n=box.maxWidth>560?3:MediaQuery.textScalerOf(context).scale(1)>1.35?1:2;final width=(box.maxWidth-10*(n-1))/n;return Wrap(spacing:10,runSpacing:10,children:[for(final item in items)SizedBox(width:width,child:item)]);});
+}
+
+class SampleDay extends StatefulWidget{
+ const SampleDay({super.key});
+ @override State<SampleDay> createState()=>_SampleDayState();
+}
+class _SampleDayState extends State<SampleDay>{
+ static const items=[
+ Medication(id:'sample-a',name:'Sample tablet',ingredient:'',instruction:'Illustration only',hour:8,minute:0,form:'Round tablet',artColor:1,artAccent:10),
+ Medication(id:'sample-b',name:'Sample capsule',ingredient:'',instruction:'Illustration only',hour:12,minute:0,form:'Capsule',artColor:0,artAccent:10),
+ Medication(id:'sample-c',name:'Sample bottle',ingredient:'',instruction:'Illustration only',hour:19,minute:0,form:'Syrup',artColor:3,artAccent:10)
+ ];
+ final logged=<String>{'sample-a'};
+ @override Widget build(BuildContext context){
+ final c=Theme.of(context).colorScheme;
+ return Scaffold(appBar:AppBar(title:const Text('Sample day')),body:SafeArea(child:ListView(padding:const EdgeInsets.all(18),children:[
+ Container(padding:const EdgeInsets.all(13),decoration:BoxDecoration(color:c.primaryContainer,borderRadius:BorderRadius.circular(16)),child:const Text('Interactive demo only. These are fictional entries and are not saved or scheduled.')),
+ const SizedBox(height:14),
+ PulseDashboard(done:logged.length,total:items.length,date:'Sample schedule',next:logged.length==items.length?'Sample entries logged':'Tap the sample cards below',onOpen:()=>careToast(context,'Sample dashboard only')),
+ const SizedBox(height:14),
+ for(final med in items)Padding(padding:const EdgeInsets.only(bottom:12),child:DoseSurface(med:med,logged:logged.contains(med.id),enabled:true,onToggle:(){setState((){if(logged.contains(med.id)){logged.remove(med.id);}else{logged.add(med.id);}});careHaptic(context);})),
+ Card(child:Padding(padding:const EdgeInsets.all(14),child:Row(children:[const KapBuddy(),const SizedBox(width:10),const Expanded(child:Text('Try each card to see number, progress, color and check animations.'))]))),
+ const SizedBox(height:12),OutlinedButton.icon(onPressed:()=>setState((){logged..clear()..add('sample-a');}),icon:const Icon(Icons.refresh),label:const Text('Reset demo'))
+ ])));
+ }
 }

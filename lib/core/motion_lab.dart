@@ -12,7 +12,8 @@ const motionCatalog=<String>[
 ];
 
 class MotionLab extends StatefulWidget{
-  const MotionLab({super.key});
+  final int initialEffect;
+  const MotionLab({super.key,this.initialEffect=0});
   @override State<MotionLab> createState()=>_MotionLabState();
 }
 class _MotionLabState extends State<MotionLab> with SingleTickerProviderStateMixin{
@@ -22,7 +23,7 @@ class _MotionLabState extends State<MotionLab> with SingleTickerProviderStateMix
   double intensity=1, drag=0;
   bool expanded=false,checked=false;
   List<String> order=['First','Second','Third'];
-  @override void initState(){super.initState();c=AnimationController(vsync:this,duration:const Duration(milliseconds:850),value:1);}
+  @override void initState(){super.initState();selected=widget.initialEffect.clamp(0,motionCatalog.length-1).toInt();c=AnimationController(vsync:this,duration:const Duration(milliseconds:850),value:1);}
   @override void dispose(){c.dispose();text.dispose();super.dispose();}
   void play(){
     setState(()=>run++);
@@ -152,4 +153,24 @@ class EffectPainter extends CustomPainter{
     }
   }
   @override bool shouldRepaint(covariant EffectPainter old)=>old.mode!=mode||old.t!=t||old.drag!=drag||old.primary!=primary||old.accent!=accent||old.background!=background;
+}
+
+const liveMotionExamples=<int,String>{
+ 0:'Medicine cards and startup',1:'Dashboard counters',2:'Schedule action labels',3:'Tutorial completion',5:'Navigation and actions',6:'Logged dose checks',7:'Family profile selection',9:'Form validation',10:'Search clear control',11:'Medicine and OCR loading',12:'Startup wordmark',13:'Reference search preview / startup styling',15:'Expandable action menu',16:'Saved-record feedback',17:'Saved references',18:'Tutorial and label sections',19:'Dose status',22:'Dashboard cards',23:'Native sheet entry',26:'Dashboard gradient reveal',29:'Dashboard light field',30:'Startup particles',31:'Startup waves',33:'Saved-record feedback',34:'Action menu',35:'Cabinet ordering',36:'Interactive surfaces',37:'Bottom navigation',38:'Logo assembly sequence',39:'Matched ingredient lines',40:'Health trends and weekly heatmap',41:'Daily progress dial',42:'Getting-started guide',43:'Reduced motion and faster transitions'
+};
+class MotionGallery extends StatelessWidget{
+ const MotionGallery({super.key});
+ @override Widget build(BuildContext context){
+ final c=Theme.of(context).colorScheme;
+ return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+ const SectionHero(eyebrow:'MOTIONCORE',title:'44 motion effects',subtitle:'Tap any effect to interact with its preview. The listed screen locations indicate related live components, not exact parity with every demo.',icon:Icons.auto_awesome_outlined),
+ const SizedBox(height:14),
+ for(var i=0;i<motionCatalog.length;i++)Padding(padding:const EdgeInsets.only(bottom:8),child:Card(child:ListTile(
+ leading:Container(width:40,height:40,alignment:Alignment.center,decoration:BoxDecoration(color:c.primaryContainer,borderRadius:BorderRadius.circular(13)),child:Text('${i+1}',style:TextStyle(color:c.onPrimaryContainer,fontWeight:FontWeight.bold))),
+ title:Text(motionCatalog[i],style:const TextStyle(fontWeight:FontWeight.w700)),
+ subtitle:Text(liveMotionExamples[i]??'Interactive demonstration'),
+ trailing:const Icon(Icons.play_circle_outline),
+ onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:Text(motionCatalog[i])),body:SafeArea(child:SingleChildScrollView(padding:const EdgeInsets.all(18),child:MotionLab(initialEffect:i))))))))),
+ ]);
+ }
 }

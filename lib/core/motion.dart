@@ -56,3 +56,16 @@ class MotionIntensity extends InheritedWidget {
  static double of(BuildContext context)=>context.dependOnInheritedWidgetOfExactType<MotionIntensity>()?.factor??1;
  @override bool updateShouldNotify(covariant MotionIntensity old)=>old.factor!=factor;
 }
+
+class ActivePageMotion extends StatefulWidget{
+ final bool active;final Widget child;
+ const ActivePageMotion({super.key,required this.active,required this.child});
+ @override State<ActivePageMotion> createState()=>_ActivePageMotionState();
+}
+class _ActivePageMotionState extends State<ActivePageMotion> with SingleTickerProviderStateMixin{
+ late final AnimationController c;
+ @override void initState(){super.initState();c=AnimationController(vsync:this,value:1,duration:const Duration(milliseconds:240));}
+ @override void didUpdateWidget(covariant ActivePageMotion old){super.didUpdateWidget(old);if(widget.active&&!old.active){final duration=MotionCore.duration(context,240);if(duration==Duration.zero){c.value=1;}else{c.duration=duration;c.forward(from:0);}}else if(!widget.active){c.stop();c.value=1;}}
+ @override void dispose(){c.dispose();super.dispose();}
+ @override Widget build(BuildContext context)=>AnimatedBuilder(animation:c,child:widget.child,builder:(context,child){final t=Curves.easeOutCubic.transform(c.value);return Transform.translate(offset:Offset(0,7*(1-t)),child:child);});
+}

@@ -110,7 +110,7 @@ class _QuickMenuState extends State<QuickMenu>{
  TextButton.icon(onPressed:()=>choose(widget.scan),icon:const Icon(Icons.qr_code_scanner),label:const CareText('Scan package')),
  TextButton.icon(onPressed:()=>choose(widget.inventory),icon:const Icon(Icons.inventory_2_outlined),label:const CareText('Inventory'))
  ]))):const SizedBox.shrink()),
- const SizedBox(height:5),FloatingActionButton.extended(heroTag:'medicine-quick-menu',backgroundColor:c.primary,foregroundColor:c.onPrimary,onPressed:()=>setState(()=>open=!open),icon:AnimatedRotation(turns:open ? 0.125 : 0.0,duration:MotionCore.duration(context),child:const Icon(Icons.add_rounded)),label:MotionValue(value:open?'Close':'Add'))
+ const SizedBox(height:5),FloatingActionButton.extended(heroTag:'medicine-quick-menu',backgroundColor:c.primary,foregroundColor:c.onPrimary,onPressed:()=>setState(()=>open=!open),icon:TweenAnimationBuilder<double>(tween:Tween(end:open?1.0:0.0),duration:MotionCore.duration(context,330),curve:Curves.easeOutCubic,builder:(context,t,_)=>Transform.rotate(angle:t*math.pi/4,child:Transform.scale(scale:1+.16*math.sin(t*math.pi),child:const Icon(Icons.add_rounded)))),label:MotionValue(value:open?'Close':'Add'))
  ]);
  }
 }

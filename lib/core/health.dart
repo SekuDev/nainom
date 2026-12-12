@@ -112,7 +112,7 @@ class _HealthTrendState extends State<HealthTrend>{
  String? selected;
  @override Widget build(BuildContext context){
  final groups=<String,List<HealthEntry>>{};
- for(final r in widget.records){final v=double.tryParse(r.value);if(v!=null&&v.isFinite&&r.unit.isNotEmpty){groups.putIfAbsent('${r.title.toLowerCase()} | ${r.unit}',()=>[]).add(r);}}
+ for(final r in widget.records){final v=double.tryParse(r.value);if(v!=null&&v.isFinite&&v.abs()<=1e12&&r.unit.isNotEmpty){groups.putIfAbsent('${r.title.toLowerCase()} | ${r.unit}',()=>[]).add(r);}}
  groups.removeWhere((k,v)=>v.length<2);
  if(groups.isEmpty)return const SizedBox.shrink();
  final current=groups.containsKey(selected)?selected!:groups.keys.first;

@@ -5,3 +5,5 @@ Native port: blue header, family shortcut, medicine artwork and appearance selec
 Not copied: unsourced clinical guide or mix rules, calculated dose suggestions, automatic clinical interpretation, access-code monetization, web PIN hashing and plaintext backup. Original web workflows are a design reference, not clinical validation.
 
 Second batch: native personal health-record workspace (seven categories), same-name/unit numeric trend, reviewed clipboard summary, health/family dashboard shortcuts, raised add navigation, Atkinson Hyperlegible. Document index stores locations only, not document contents. Family clinical histories, calendar export, PRN and variable dose schedule workflows, device lock and encrypted transfer remain open.
+
+Third batch: visible 44-effect gallery, related live-component annotations, isolated sample dashboard, state-preserving tab transition and spring-like expanding add icon. Not all named effects are fully integrated at parity with their descriptions. Deliberately no decorative motion over urgent warnings or text entry.
