@@ -1,35 +1,49 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'medication.dart';
 
+class ReminderBridge {
+  static const channel=MethodChannel('com.nainom.app/time');
+  static String payload(List<Medication> meds)=>jsonEncode(meds.map((m)=>{'id':m.id,'hour':m.hour,'minute':m.minute,'weekdays':m.weekdays,'startDate':m.startDate,'endDate':m.endDate}).toList());
+  static Future<bool> syncIfEnabled(List<Medication> meds)async{
+    try{return await channel.invokeMethod<bool>('syncIfEnabled',payload(meds))??false;}
+    on MissingPluginException{return true;}catch(_){return false;}
+  }
+}
 class TimeDiagnostics extends StatefulWidget {
-  const TimeDiagnostics({super.key});
+  final List<Medication> meds;
+  const TimeDiagnostics({super.key,required this.meds});
   @override State<TimeDiagnostics> createState()=>_TimeDiagnosticsState();
 }
 class _TimeDiagnosticsState extends State<TimeDiagnostics> with WidgetsBindingObserver {
-  static const channel=MethodChannel('com.nainom.app/time');
+  static const channel=ReminderBridge.channel;
   String status='Checking notification availability…';
-  bool busy=false, allowed=false;
+  bool busy=false, allowed=false, scheduled=false;
   @override void initState(){super.initState();WidgetsBinding.instance.addObserver(this);refresh();}
   @override void dispose(){WidgetsBinding.instance.removeObserver(this);super.dispose();}
   @override void didChangeAppLifecycleState(AppLifecycleState s){if(s==AppLifecycleState.resumed)refresh();}
   Future<void> refresh()async{
-    try{final result=await channel.invokeMethod<bool>('enabled')??false;if(mounted)setState((){allowed=result;status=result?'Notifications enabled':'Notifications not enabled';});}
+    try{final result=await channel.invokeMethod<bool>('enabled')??false;final on=await channel.invokeMethod<bool>('remindersEnabled')??false;if(mounted)setState((){allowed=result;scheduled=on;status=result?'Notifications enabled':'Notifications not enabled';});}
     catch(_){if(mounted)setState(()=>status='Native notification support unavailable');}
   }
   Future<void> action(String method)async{
+    if(busy)return;
     setState(()=>busy=true);
     try{
-      final result=await channel.invokeMethod<bool>(method)??false;
+      final result=await channel.invokeMethod<bool>(method,method=='enableReminders'?ReminderBridge.payload(widget.meds):null)??false;
       if(!mounted)return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(method=='test'?(result?'Test notification requested. Check your notification tray.':'Test notification unavailable.'):(result?'Permission request opened.':'Open Android settings to enable notifications.'))));
-      await refresh();
+      final message=switch(method){'test'=>result?'Test notification requested. Check your notification tray.':'Test notification unavailable.','permission'=>result?'Permission request opened.':'Open Android settings.','enableReminders'=>result?'Experimental reminders requested; delivery is not verified.':'Could not enable reminders.','disableReminders'=>result?'Experimental reminders disabled.':'Could not disable reminders.',_=>'Action completed.'};
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(message)));await refresh();
     }catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Android notification action failed.')));}
     finally{if(mounted)setState(()=>busy=false);}
   }
   @override Widget build(BuildContext context)=>Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
     Text('TimeCore • Reminder diagnostics',style:Theme.of(context).textTheme.titleLarge),
     const SizedBox(height:8),Text(status),
-    const Text('This sends an immediate test notification only. Scheduled background medication alarms are not implemented; continue using your existing reminder system.'),
-    const SizedBox(height:12),Wrap(spacing:8,runSpacing:8,children:[OutlinedButton(onPressed:busy?null:()=>action('permission'),child:const Text('Enable notifications')),FilledButton.icon(onPressed:busy||!allowed?null:()=>action('test'),icon:const Icon(Icons.notifications_active_outlined),label:const Text('Send test notification'))])
+    const Text('Experimental weekly reminders are approximate Android alarms. They may arrive late or not at all, especially after force-stop or device restrictions. Use fictional schedules and keep your normal reminder system. Notifications contain no medicine names.'),
+    const SizedBox(height:12),Wrap(spacing:8,runSpacing:8,children:[OutlinedButton(onPressed:busy?null:()=>action('permission'),child:const Text('Enable notifications')),OutlinedButton.icon(onPressed:busy||!allowed?null:()=>action('test'),icon:const Icon(Icons.notifications_active_outlined),label:const Text('Send test notification'))]),
+    SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('Experimental scheduled reminders'),subtitle:Text(scheduled?'Enabled in app; delivery unverified':'Off'),value:scheduled,onChanged:busy||(!allowed&&!scheduled)?null:(v)=>action(v?'enableReminders':'disableReminders')),
+    if(scheduled)OutlinedButton(onPressed:busy||!allowed?null:()=>action('enableReminders'),child:const Text('Resync schedules'))
   ])));
 }

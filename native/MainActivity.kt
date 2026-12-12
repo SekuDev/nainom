@@ -5,6 +5,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Intent
+import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
@@ -14,7 +15,7 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity: FlutterActivity() {
     private val channelId = "nainom_test"
-    private fun manager() = getSystemService(NotificationManager::class.java)
+    private fun manager() = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     private fun createChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
             manager().createNotificationChannel(NotificationChannel(channelId, "Nainom test notifications", NotificationManager.IMPORTANCE_DEFAULT))
@@ -33,6 +34,10 @@ class MainActivity: FlutterActivity() {
             try {
                 when(call.method) {
                     "enabled" -> result.success(enabled())
+                    "remindersEnabled" -> result.success(ReminderStore.enabled(this))
+                    "enableReminders" -> result.success(enabled() && ReminderStore.configure(this,call.arguments as String,true))
+                    "disableReminders" -> result.success(ReminderStore.configure(this,"[]",false))
+                    "syncIfEnabled" -> result.success(!ReminderStore.enabled(this) || ReminderStore.configure(this,call.arguments as String,true))
                     "permission" -> {
                         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 401)

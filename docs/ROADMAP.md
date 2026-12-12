@@ -1,15 +1,16 @@
 # Nainom roadmap
-## Continuum 0.2.0
+## Ascension 0.3.0
 - Flutter UI, schedule and logging, Azure theme, large text/reduced motion, local preferences.
 - MotionCore demo lab: press scale, color/corner morph, number pop, icon and text swaps, saved state, checkbox, card tilt approximation, expandable panel, rotation, snackbar. Not all 44 effects.
 - KnowledgeCore: on-demand DailyMed SPL label lookup (US), official links, failure/empty handling.
-- TimeCore: native permission diagnostics and immediate test notification only.
+- TimeCore: native permission diagnostics, immediate test notification, opt-in inexact weekly alarms and reboot/time-change rebuild logic. Native delivery and edge cases have not been tested on a physical phone.
 - InsightCore: seven-day record overview derived from current schedules, not historical adherence.
 - GuideCore: built-in expandable tutorial.
 - PrivacyCore: Android backup disabled; storage remains unencrypted.
 - SafetyCore: exact text match only; unknown interactions never classified as safe.
+- Medication profiles now include strength/form as entered and start/end dates.
 ## Remaining release gates
-- Native recurring alarm implementation, permissions, time-zone/boot/force-stop and device tests; do not rely on current test notification.
+- Exact alarm permission/handling where appropriate, robust transactional reconciliation, time-zone/boot/force-stop and physical device tests; do not rely on prototype reminders.
 - Structured encrypted storage, reliable transactional writes, migration and data export/deletion.
 - Proper medication identity (strength/form/route/brand), Philippine coverage, verified label selection and clinically validated interaction dataset with appropriate licensing, provenance and independent professional review.
 - Multiple times within a medicine profile, historical schedule versions, caregiver profiles and explicit consent, inventory, scanning and emergency information.
