@@ -25,13 +25,22 @@ jobs:
           flutter create --platforms=android --org com.nainom --project-name app --no-pub "$RUNNER_TEMP/nainom-platform"
           cp -R "$RUNNER_TEMP/nainom-platform/android" .
           sed -i 's/android:label="app"/android:label="Nainom"/' android/app/src/main/AndroidManifest.xml
+          cp native/MainActivity.kt android/app/src/main/kotlin/com/nainom/app/MainActivity.kt
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("android/app/src/main/AndroidManifest.xml")
+          s=p.read_text()
+          s=s.replace("<application","<uses-permission android:name=\"android.permission.INTERNET\" />\n    <uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\" />\n    <application",1)
+          s=s.replace("<application","<application android:allowBackup=\"false\"",1)
+          p.write_text(s)
+          PY
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - run: flutter test
       - run: flutter build apk --debug
       - uses: actions/upload-artifact@v4
         with:
-          name: Nainom-Genesis-debug
+          name: Nainom-Continuum-debug
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 7
