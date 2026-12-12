@@ -39,15 +39,7 @@ class TransferPage extends StatefulWidget{
 class _TransferPageState extends State<TransferPage>{
  static const channel=MethodChannel('com.nainom.app/transfer');
  bool busy=false;TransferRecords? pending;String? status;
- Future<String?> password(bool export)async{
-  final first=TextEditingController(),second=TextEditingController();final form=GlobalKey<FormState>();
-  try{return await showDialog<String>(context:context,builder:(c)=>AlertDialog(title:Text(export?'Encrypt transfer file':'Unlock transfer file'),content:Form(key:form,child:Column(mainAxisSize:MainAxisSize.min,children:[
-   const Text('Use a unique passphrase of at least 12 characters. It is not recoverable by the app.'),
-   TextFormField(controller:first,obscureText:true,enableSuggestions:false,autocorrect:false,maxLength:128,decoration:const InputDecoration(labelText:'Passphrase'),validator:(s)=>s==null||s.length<12?'Use at least 12 characters':null),
-   if(export)TextFormField(controller:second,obscureText:true,enableSuggestions:false,autocorrect:false,decoration:const InputDecoration(labelText:'Repeat passphrase'),validator:(s)=>s!=first.text?'Passphrases do not match':null)
-  ])),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cancel')),FilledButton(onPressed:(){if(form.currentState!.validate())Navigator.pop(c,first.text);},child:const Text('Continue'))]));}
-  finally{first.dispose();second.dispose();}
- }
+ Future<String?> password(bool export)=>showDialog<String>(context:context,builder:(_)=>TransferPassphraseDialog(export:export));
  Future<void> run(bool export)async{
   if(busy||!export&&!widget.canRestore)return;
   final pass=await password(export);
@@ -82,4 +74,23 @@ class _TransferPageState extends State<TransferPage>{
    TextButton(onPressed:()=>setState(()=>pending=null),child:const Text('Discard preview'))
   ]
  ])));
+}
+
+class TransferPassphraseDialog extends StatefulWidget{
+ final bool export;
+ const TransferPassphraseDialog({super.key,required this.export});
+ @override State<TransferPassphraseDialog> createState()=>_TransferPassphraseDialogState();
+}
+class _TransferPassphraseDialogState extends State<TransferPassphraseDialog>{
+ final first=TextEditingController(),second=TextEditingController();
+ final form=GlobalKey<FormState>();
+ @override void dispose(){first.dispose();second.dispose();super.dispose();}
+ @override Widget build(BuildContext context)=>AlertDialog(
+ title:Text(widget.export?'Encrypt transfer file':'Unlock transfer file'),
+ content:SingleChildScrollView(child:Form(key:form,child:Column(mainAxisSize:MainAxisSize.min,children:[
+  const Text('Use a unique passphrase of at least 12 characters. It is not recoverable by the app.'),
+  TextFormField(controller:first,obscureText:true,enableSuggestions:false,autocorrect:false,maxLength:128,decoration:const InputDecoration(labelText:'Passphrase'),validator:(s)=>s==null||s.length<12?'Use at least 12 characters':null),
+  if(widget.export)TextFormField(controller:second,obscureText:true,enableSuggestions:false,autocorrect:false,decoration:const InputDecoration(labelText:'Repeat passphrase'),validator:(s)=>s!=first.text?'Passphrases do not match':null)
+ ]))),
+ actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Cancel')),FilledButton(onPressed:(){if(form.currentState!.validate())Navigator.pop(context,first.text);},child:const Text('Continue'))]);
 }

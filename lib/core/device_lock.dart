@@ -24,7 +24,7 @@ class _DeviceLockState extends State<DeviceLock> with WidgetsBindingObserver{
  Future<void> protect()async{try{await channel.invokeMethod<bool>('protect',enabled);}catch(_){}}
  @override void dispose(){WidgetsBinding.instance.removeObserver(this);super.dispose();}
  @override void didChangeAppLifecycleState(AppLifecycleState state){
-  if(enabled&&!busy&&(state==AppLifecycleState.paused||state==AppLifecycleState.hidden)){
+  if(enabled&&!busy&&(state==AppLifecycleState.paused||state==AppLifecycleState.hidden||state==AppLifecycleState.inactive)){
    FocusManager.instance.primaryFocus?.unfocus();
    if(mounted)setState(()=>locked=true);
   }

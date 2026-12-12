@@ -18,7 +18,7 @@ class MedicineDetail extends StatelessWidget{
    GlassPanel(padding:const EdgeInsets.all(18),child:Column(children:[
     SizedBox(height:155,child:Stack(alignment:Alignment.center,children:[
      const Positioned.fill(child:FluidField()),
-     Hero(tag:'cabinet-art-${med.id}',child:MedicineArt(form:med.displayForm,color:med.artColor,accent:med.artAccent,size:130))
+     Hero(tag:'cabinet-art-${med.id}',transitionOnUserGestures:true,child:MedicineArt(form:med.displayForm,color:med.artColor,accent:med.artAccent,size:130))
     ])),
     const SizedBox(height:12),Text(med.name,style:Theme.of(context).textTheme.headlineMedium,textAlign:TextAlign.center),
     const SizedBox(height:4),const Text('Recorded appearance is a visual aid, not identification.',textAlign:TextAlign.center)

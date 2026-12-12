@@ -23,3 +23,5 @@ Read this before changing the application. This is our project standard, not a t
 - Adrian Abelarde's product case studies: https://adrianabelarde.com/work/clucky ; https://adrianabelarde.com/work/keeby ; https://adrianabelarde.com/work/anim8 ; https://adrianabelarde.com/work/bendy ; https://adrianabelarde.com/work/ink-ai
 - Independent award report: https://www.revenuecat.com/blog/company/shipaton-2026-winners
 - Lessons inferred from public work: character integrated with controls, low-latency feedback, reusable vector motion, physical input driving visuals, custom rendering, and shipping a coherent product. These are our derived practices, not claims about his private development process.
+
+For Android-native additions, follow docs/DEVICE_ACCEPTANCE.md. Never represent a passing Flutter test as confirmation of native alarm delivery, document encryption, cross-device transfer, lock behavior or clinical validity. Report exact verified artifact and unresolved device tests.

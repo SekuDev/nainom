@@ -18,19 +18,19 @@ class _ScheduleTimePickerState extends State<ScheduleTimePicker>{
   final c=Theme.of(context).colorScheme;
   return Expanded(child:Stack(alignment:Alignment.center,children:[
    Positioned(left:5,right:5,child:GlassPanel(radius:17,padding:const EdgeInsets.symmetric(vertical:24),child:const SizedBox())),
-   ListWheelScrollView.useDelegate(controller:controller,itemExtent:48,diameterRatio:1.7,perspective:.003,physics:const FixedExtentScrollPhysics(),onSelectedItemChanged:(i){onChange(i);HapticFeedback.selectionClick();},childDelegate:ListWheelChildBuilderDelegate(childCount:count,builder:(context,i)=>Center(child:AnimatedDefaultTextStyle(duration:MotionCore.duration(context,130),style:TextStyle(fontSize:i==selected?28:20,fontWeight:i==selected?FontWeight.w800:FontWeight.w400,color:i==selected?c.primary:c.onSurfaceVariant,fontFamily:'Jakarta'),child:Text(i.toString().padLeft(2,'0'))))))
+   ListWheelScrollView.useDelegate(controller:controller,itemExtent:48,diameterRatio:1.7,perspective:.003,physics:const FixedExtentScrollPhysics(),onSelectedItemChanged:(i){onChange(i);if(!MediaQuery.disableAnimationsOf(context))HapticFeedback.selectionClick();},childDelegate:ListWheelChildBuilderDelegate(childCount:count,builder:(context,i)=>Center(child:AnimatedDefaultTextStyle(duration:MotionCore.duration(context,130),style:TextStyle(fontSize:i==selected?28:20,fontWeight:i==selected?FontWeight.w800:FontWeight.w400,color:i==selected?c.primary:c.onSurfaceVariant,fontFamily:'Jakarta'),child:Text(i.toString().padLeft(2,'0'))))))
   ]));
  }
  @override Widget build(BuildContext context){
   final time=TimeOfDay(hour:hour,minute:minute);
-  return SafeArea(child:Padding(padding:const EdgeInsets.fromLTRB(20,10,20,20),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+  return SafeArea(child:Padding(padding:const EdgeInsets.fromLTRB(20,10,20,20),child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
    Row(children:[KapBuddy(size:72,gaze:(hour-11.5)/12),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Schedule time',style:Theme.of(context).textTheme.headlineSmall),const Text('Select the time from your instructions.')]))]),
    const SizedBox(height:12),Center(child:MotionValue(value:time.format(context),style:Theme.of(context).textTheme.headlineMedium)),
    const SizedBox(height:8),const Row(children:[Expanded(child:Center(child:Text('Hour (24-hour)'))),Expanded(child:Center(child:Text('Minute')))]),
    SizedBox(height:175,child:Row(children:[wheel(h,24,hour,(i)=>setState(()=>hour=i)),const Text(':',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),wheel(m,60,minute,(i)=>setState(()=>minute=i))])),
    TextButton.icon(onPressed:()async{final next=await showTimePicker(context:context,initialTime:time,initialEntryMode:TimePickerEntryMode.input);if(next!=null&&mounted){h.jumpToItem(next.hour);m.jumpToItem(next.minute);setState((){hour=next.hour;minute=next.minute;});}},icon:const Icon(Icons.keyboard_outlined),label:const Text('Enter time with keyboard')),
    FilledButton(onPressed:()=>Navigator.pop(context,time),child:const Text('Confirm time'))
-  ])));
+  ]))));
  }
 }
 class ScheduleRepeat extends StatelessWidget{

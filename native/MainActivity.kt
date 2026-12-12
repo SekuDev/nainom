@@ -50,6 +50,10 @@ class MainActivity: FlutterActivity() {
         if (Build.VERSION.SDK_INT >= 26 && manager().getNotificationChannel(channelId)?.importance == NotificationManager.IMPORTANCE_NONE) return false
         return true
     }
+    override fun onDestroy(){
+        vaultExecutor.shutdown()
+        super.onDestroy()
+    }
     override fun onResume() {
         super.onResume()
         try { ReminderStore.rebuild(this) } catch(_:Exception) {}
