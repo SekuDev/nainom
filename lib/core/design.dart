@@ -4,6 +4,7 @@ import 'language.dart';
 import 'motion.dart';
 import 'experience.dart';
 import 'glass.dart';
+import 'fluid_field.dart';
 
 class Azure {
   static const blue=Color(0xff1a63d8), deep=Color(0xff0b3f9e), sky=Color(0xff39bdf5), navy=Color(0xff081a32);
@@ -32,7 +33,7 @@ class BrandHeader extends StatelessWidget {
 class SectionHero extends StatelessWidget {
   final String eyebrow,title,subtitle; final IconData icon;
   const SectionHero({super.key,required this.eyebrow,required this.title,required this.subtitle,required this.icon});
-  @override Widget build(BuildContext context)=>Container(clipBehavior:Clip.antiAlias,decoration:BoxDecoration(borderRadius:BorderRadius.circular(26),gradient:const LinearGradient(colors:[Azure.deep,Azure.blue,Color(0xff128dc9)],begin:Alignment.topLeft,end:Alignment.bottomRight)),child:Stack(children:[const Positioned(right:-22,top:-44,child:OrbitDecoration()),Padding(padding:const EdgeInsets.all(22),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(children:[Icon(icon,color:Colors.white,size:20),const SizedBox(width:8),Expanded(child:CareText(eyebrow,style:const TextStyle(color:Color(0xffd5efff),fontSize:12,fontWeight:FontWeight.w700,letterSpacing:1.6)))]),const SizedBox(height:14),CareText(title,style:const TextStyle(color:Colors.white,fontSize:27,fontWeight:FontWeight.w800,height:1.12,letterSpacing:-.7)),const SizedBox(height:9),CareText(subtitle,style:const TextStyle(color:Color(0xffedf8ff),height:1.35))]))]));
+  @override Widget build(BuildContext context)=>Container(clipBehavior:Clip.antiAlias,decoration:BoxDecoration(borderRadius:BorderRadius.circular(26),gradient:const LinearGradient(colors:[Azure.deep,Azure.blue,Color(0xff128dc9)],begin:Alignment.topLeft,end:Alignment.bottomRight)),child:Stack(children:[const Positioned.fill(child:FluidField()),const Positioned(right:-22,top:-44,child:OrbitDecoration()),Padding(padding:const EdgeInsets.all(22),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(children:[Icon(icon,color:Colors.white,size:20),const SizedBox(width:8),Expanded(child:CareText(eyebrow,style:const TextStyle(color:Color(0xffd5efff),fontSize:12,fontWeight:FontWeight.w700,letterSpacing:1.6)))]),const SizedBox(height:14),CareText(title,style:const TextStyle(color:Colors.white,fontSize:27,fontWeight:FontWeight.w800,height:1.12,letterSpacing:-.7)),const SizedBox(height:9),CareText(subtitle,style:const TextStyle(color:Color(0xffedf8ff),height:1.35))]))]));
 }
 class OrbitDecoration extends StatelessWidget {
   const OrbitDecoration({super.key});

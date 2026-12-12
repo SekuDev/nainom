@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'language.dart';
 import 'package:flutter/services.dart';
 import 'motion.dart';
+import 'glass.dart';
 
 /// Bounded one-shot motion: never wrap editable text or urgent warnings.
 class Entrance extends StatelessWidget {
@@ -105,7 +106,7 @@ class _QuickMenuState extends State<QuickMenu>{
  @override Widget build(BuildContext context){
  final c=Theme.of(context).colorScheme;
  return Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.end,children:[
- AnimatedSize(duration:MotionCore.duration(context,260),curve:Curves.easeOutCubic,alignment:Alignment.bottomRight,child:open?Card(child:Padding(padding:const EdgeInsets.all(9),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.end,children:[
+ AnimatedSize(duration:MotionCore.duration(context,260),curve:Curves.easeOutCubic,alignment:Alignment.bottomRight,child:open?GlassPanel(child:Padding(padding:const EdgeInsets.all(9),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.end,children:[
  TextButton.icon(onPressed:widget.canAdd?()=>choose(widget.add):null,icon:const Icon(Icons.medication_outlined),label:const CareText('Add medicine')),
  TextButton.icon(onPressed:()=>choose(widget.scan),icon:const Icon(Icons.qr_code_scanner),label:const CareText('Scan package')),
  TextButton.icon(onPressed:()=>choose(widget.inventory),icon:const Icon(Icons.inventory_2_outlined),label:const CareText('Inventory'))

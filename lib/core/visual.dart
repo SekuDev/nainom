@@ -5,6 +5,7 @@ import 'motion.dart';
 import 'language.dart';
 import 'experience.dart';
 import 'glass.dart';
+import 'fluid_field.dart';
 
 /// Native illustrations inspired by the original Nainom web artwork.
 /// User-entered appearance is a visual aid, never an identification method.
@@ -84,10 +85,11 @@ class PulseDashboard extends StatelessWidget{
  final ratio=total==0?0.0:done/total;
  return Container(clipBehavior:Clip.antiAlias,decoration:BoxDecoration(borderRadius:BorderRadius.circular(30),gradient:const LinearGradient(colors:[Color(0xff0b3f9e),Color(0xff1559c9),Color(0xff168cd8)],begin:Alignment.topLeft,end:Alignment.bottomRight),boxShadow:const [BoxShadow(color:Color(0x331559c9),blurRadius:25,offset:Offset(0,9))]),child:Stack(children:[
  Positioned.fill(child:IgnorePointer(child:TweenAnimationBuilder<double>(tween:Tween(begin:0,end:1),duration:MotionCore.duration(context,1150),builder:(context,t,_)=>CustomPaint(painter:_HeroField(t))))),
+ const Positioned.fill(child:FluidField()),
  Padding(padding:const EdgeInsets.all(21),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
  Text(date,style:const TextStyle(color:Color(0xffdaedff),fontWeight:FontWeight.w700,fontSize:12)),
  const SizedBox(height:20),
- Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const CareText('Daily record',style:TextStyle(color:Color(0xffdbeeff),fontWeight:FontWeight.w700)),const SizedBox(height:3),MotionValue(value:'$done / $total',style:const TextStyle(fontFamily:'Jakarta',fontSize:38,fontWeight:FontWeight.w800,color:Colors.white,letterSpacing:-2)),CareText(total==0?'No doses scheduled':'Doses logged',style:const TextStyle(color:Colors.white,fontSize:13))])),const SizedBox(width:12),SizedBox(width:108,height:108,child:TweenAnimationBuilder<double>(tween:Tween(end:ratio),duration:MotionCore.duration(context,850),curve:Curves.easeOutCubic,builder:(context,t,_)=>Stack(alignment:Alignment.center,children:[CustomPaint(size:const Size(108,108),painter:_DialPainter(t)),Text(total==0?'—':'${(100*t).round()}%',style:const TextStyle(color:Colors.white,fontFamily:'Jakarta',fontSize:23,fontWeight:FontWeight.w800))]))) ]),
+ Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const CareText('Daily record',style:TextStyle(color:Color(0xffdbeeff),fontWeight:FontWeight.w700)),const SizedBox(height:3),MotionValue(value:'$done / $total',style:const TextStyle(fontFamily:'Jakarta',fontSize:38,fontWeight:FontWeight.w800,color:Colors.white,letterSpacing:-2)),CareText(total==0?'No doses scheduled':'Doses logged',style:const TextStyle(color:Colors.white,fontSize:13))])),const SizedBox(width:12),SizedBox(width:108,height:108,child:TweenAnimationBuilder<double>(tween:Tween(end:ratio),duration:MotionCore.duration(context,850),curve:Curves.easeOutCubic,builder:(context,t,_)=>Stack(alignment:Alignment.center,children:[CustomPaint(size:const Size(108,108),painter:_DialPainter(t)),Text(total==0?'—':'${(100*ratio).round()}%',style:const TextStyle(color:Colors.white,fontFamily:'Jakarta',fontSize:23,fontWeight:FontWeight.w800))]))) ]),
  const SizedBox(height:19),
  MotionSurface(onTap:onOpen,radius:BorderRadius.circular(18),child:Container(padding:const EdgeInsets.all(13),decoration:BoxDecoration(color:Colors.white.withOpacity(.12),border:Border.all(color:Colors.white24),borderRadius:BorderRadius.circular(18)),child:Row(children:[const Icon(Icons.schedule_rounded,color:Colors.white),const SizedBox(width:10),Expanded(child:CareText(next,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w700))),const Icon(Icons.chevron_right,color:Colors.white)])))
  ]))

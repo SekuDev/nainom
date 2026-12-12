@@ -19,6 +19,8 @@ dev_dependencies:
   flutter_lints: 5.0.0
 flutter:
   uses-material-design: true
+  shaders:
+    - shaders/fluid_field.frag
   assets:
     - assets/continuum.svg
     - assets/assembly/

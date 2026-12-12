@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'motion.dart';
+import 'fluid_field.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 class ContinuumIntro extends StatefulWidget{
@@ -19,6 +20,7 @@ class _ContinuumIntroState extends State<ContinuumIntro> with SingleTickerProvid
     final t=motion.value,word=phase(t,.77,.98);
     return Stack(fit:StackFit.expand,children:[
       const DecoratedBox(decoration:BoxDecoration(gradient:RadialGradient(center:Alignment(0,-.1),radius:1.05,colors:[Color(0xffc7efff),Color(0xff46b9ef),Color(0xff0860bb),Color(0xff063278)]))),
+      FluidField(phase:t),
       RepaintBoundary(child:CustomPaint(painter:_IntroField(t))),
       Center(child:SingleChildScrollView(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[
         SizedBox(width:240,height:240,child:Stack(fit:StackFit.expand,children:[
@@ -35,7 +37,7 @@ class _ContinuumIntroState extends State<ContinuumIntro> with SingleTickerProvid
 class _AssemblyPart extends StatelessWidget{
   final int index;final double progress;
   const _AssemblyPart({required this.index,required this.progress});
-  @override Widget build(BuildContext context)=>Opacity(opacity:progress,child:ClipRect(clipper:_AssemblyClip(progress,index==1||index==3),child:SvgPicture.asset('assets/assembly/part$index.svg',fit:BoxFit.contain,excludeFromSemantics:true)));
+  @override Widget build(BuildContext context)=>Opacity(opacity:progress,child:Transform.translate(offset:Offset((index.isEven?1:-1)*14*(1-progress),12*(1-progress)),child:Transform.scale(scale:.92+.08*progress,child:ClipRect(clipper:_AssemblyClip(progress,index==1||index==3),child:SvgPicture.asset('assets/assembly/part$index.svg',fit:BoxFit.contain,excludeFromSemantics:true)))));
 }
 class _AssemblyClip extends CustomClipper<Rect>{
   final double progress;final bool vertical;
