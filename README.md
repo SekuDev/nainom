@@ -52,3 +52,6 @@ Original Kap guide connects real app tools using a character that responds to se
 Restored Ask Kap; searchable tool launcher; month calendar based on current schedules; opt-in local frame timing sample. Added 889 weekly recurrence tests and 60 month-grid tests (test cases, not feature changes). Device performance and clinical reliability remain unverified.
 
 Label reader gains exact-identity product-code and revision history endpoints, current source PDF, and a dedicated offline snapshot library. Ask Kap no longer uses an animated layout size during selection; this resolves the specific reduced-motion regression targeted by the previous failed test, pending CI verification.
+
+## 1.8 schedule craft
+User-entered 2–30-day recurrence anchored to the start date, with weekly migration compatibility, personal/family native alarm payloads and bounded calendar-day recurrence. Native scheduling attempts rollback on partial failure. Character time wheel with keyboard alternative and haptics; no automatic dose or frequency advice. Physical alarm delivery still requires verification.

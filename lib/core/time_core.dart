@@ -6,7 +6,7 @@ import 'medication.dart';
 
 class ReminderBridge {
   static const channel=MethodChannel('com.nainom.app/time');
-  static String payload(List<Medication> meds)=>jsonEncode(meds.map((m)=>{'id':m.id,'hour':m.hour,'minute':m.minute,'weekdays':m.weekdays,'startDate':m.startDate,'endDate':m.endDate}).toList());
+  static String payload(List<Medication> meds)=>jsonEncode(meds.map((m)=>{'id':m.id,'hour':m.hour,'minute':m.minute,'weekdays':m.weekdays,'startDate':m.startDate,'endDate':m.endDate,'intervalDays':m.intervalDays}).toList());
   static Future<bool> syncIfEnabled(List<Medication> meds)async{
     try{return await channel.invokeMethod<bool>('syncIfEnabled',payload(meds))??false;}
     on MissingPluginException{return false;}catch(_){return false;}

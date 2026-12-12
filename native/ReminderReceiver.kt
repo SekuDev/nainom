@@ -14,6 +14,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.TimeZone
 import java.util.Locale
 
 object ReminderStore {
@@ -30,11 +31,28 @@ object ReminderStore {
         for(i in 0 until a.length()){
             val m=a.getJSONObject(i)
             val ds=m.getJSONArray("weekdays")
-            for(j in 0 until ds.length())block(m,ds.getInt(j))
+            if(m.optInt("intervalDays",0)>0)block(m,0)
+            else for(j in 0 until ds.length())block(m,ds.getInt(j))
         }
     }
     private fun cancel(c:Context,a:JSONArray){
         forEntries(a){m,d->pending(c,m.getString("id"),d,PendingIntent.FLAG_NO_CREATE)?.let{alarms(c).cancel(it);it.cancel()}}
+    }
+    private fun ordinal(c:Calendar):Long{
+        val utc=Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+            clear();set(c.get(Calendar.YEAR),c.get(Calendar.MONTH),c.get(Calendar.DAY_OF_MONTH),0,0,0)
+        }
+        return utc.timeInMillis/86400000L
+    }
+    private fun matches(m:JSONObject,day:Int,c:Calendar):Boolean{
+        val interval=m.optInt("intervalDays",0)
+        if(interval==0)return (c.get(Calendar.DAY_OF_WEEK)+5)%7+1==day
+        if(interval !in 2..30||day!=0)return false
+        val fmt=SimpleDateFormat("yyyy-MM-dd",Locale.US).apply{isLenient=false}
+        val parsed=fmt.parse(m.optString("startDate",""))?:return false
+        val anchor=Calendar.getInstance().apply{time=parsed}
+        val days=ordinal(c)-ordinal(anchor)
+        return days>=0&&days%interval==0L
     }
     private fun next(m:JSONObject,day:Int,now:Long):Long?{
         val fmt=SimpleDateFormat("yyyy-MM-dd",Locale.US)
@@ -45,11 +63,10 @@ object ReminderStore {
             val dt=fmt.parse(start)?:return null
             cal.time=dt;cal.set(Calendar.HOUR_OF_DAY,m.getInt("hour"));cal.set(Calendar.MINUTE,m.getInt("minute"))
         }
-        for(i in 0..7){
+        for(i in 0..maxOf(7,m.optInt("intervalDays",0))){
             val date=fmt.format(cal.time)
             if(end.isNotEmpty()&&date>end)return null
-            val iso=(cal.get(Calendar.DAY_OF_WEEK)+5)%7+1
-            if(iso==day&&cal.timeInMillis>now&&(start.isEmpty()||date>=start))return cal.timeInMillis
+            if(matches(m,day,cal)&&cal.timeInMillis>now&&(start.isEmpty()||date>=start))return cal.timeInMillis
             cal.add(Calendar.DAY_OF_YEAR,1)
         }
         return null
@@ -66,14 +83,33 @@ object ReminderStore {
         val next=JSONArray(raw)
         require(next.length()<=100)
         for(i in 0 until next.length())require(next.getJSONObject(i).getString("id").startsWith("family:")==family)
-        forEntries(next){m,d->require(d in 1..7 && m.getInt("hour") in 0..23 && m.getInt("minute") in 0..59 && m.getString("id").isNotBlank())}
+        val ids=HashSet<String>()
+        for(i in 0 until next.length()){
+            val item=next.getJSONObject(i)
+            val interval=item.optInt("intervalDays",0)
+            require(interval==0||interval in 2..30)
+            require(ids.add(item.getString("id")))
+            if(interval>0){
+                val anchor=item.getString("startDate")
+                require(Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}").matches(anchor))
+                require(SimpleDateFormat("yyyy-MM-dd",Locale.US).apply{isLenient=false}.parse(anchor)!=null)
+            }else require(item.getJSONArray("weekdays").length()>0)
+        }
+        forEntries(next){m,d->require((d in 1..7||d==0&&m.optInt("intervalDays",0)>0) && m.getInt("hour") in 0..23 && m.getInt("minute") in 0..59 && m.getString("id").isNotBlank())}
         val previous=data(c,family)
         val wasEnabled=enabled(c,family)
         val key=if(family)"family_schedules" else "schedules"
         val flag=if(family)"family_enabled" else "enabled"
         if(!prefs(c).edit().putString(key,raw).putBoolean(flag,on).commit())return false
-        try {cancel(c,previous)} catch(e:Exception) {prefs(c).edit().putString(key,previous.toString()).putBoolean(flag,wasEnabled).commit();throw e}
-        if(on)forEntries(next){m,d->schedule(c,m,d)}
+        try {
+            cancel(c,previous)
+            if(on)forEntries(next){m,d->schedule(c,m,d)}
+        } catch(e:Exception) {
+            try { cancel(c,next) } catch(_:Exception) {}
+            prefs(c).edit().putString(key,previous.toString()).putBoolean(flag,wasEnabled).commit()
+            if(wasEnabled)try { forEntries(previous){m,d->schedule(c,m,d)} } catch(_:Exception) {}
+            throw e
+        }
         return true
     }
     fun rebuild(c:Context){for(family in listOf(false,true)){if(enabled(c,family)){val a=data(c,family);cancel(c,a);forEntries(a){m,d->schedule(c,m,d)}}}}
@@ -89,7 +125,7 @@ object ReminderStore {
                 val start=m.optString("startDate","")
                 if((end.isNotEmpty()&&today>end)||(start.isNotEmpty()&&today<start))return@forEntries
                 val now=Calendar.getInstance()
-                if((now.get(Calendar.DAY_OF_WEEK)+5)%7+1!=day)return@forEntries
+                if(!matches(m,day,now))return@forEntries
                 val manager=c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                 val ch="nainom_test"
                 if(Build.VERSION.SDK_INT>=26)manager.createNotificationChannel(NotificationChannel(ch,"Nainom test notifications",NotificationManager.IMPORTANCE_DEFAULT))

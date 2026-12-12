@@ -87,7 +87,7 @@ jobs:
           NAINOM_KEY_PASSWORD: ${{ secrets.NAINOM_KEY_PASSWORD }}
       - uses: actions/upload-artifact@v4
         with:
-          name: Nainom-1.7-Fluid-Android
+          name: Nainom-1.8-Fluid-Android
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 7

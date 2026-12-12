@@ -28,7 +28,7 @@ class FamilyPage extends StatefulWidget {
 class _FamilyPageState extends State<FamilyPage>{
  List<FamilyProfile> profiles=[];String? selected;bool busy=true,failed=false,reminders=false;
  static const channel=ReminderBridge.channel;
- String payload(List<FamilyProfile> values)=>jsonEncode([for(final p in values)for(final m in p.schedules){'id':'family:${p.id}:${m.id}','hour':m.hour,'minute':m.minute,'weekdays':m.weekdays,'startDate':m.startDate,'endDate':m.endDate}]);
+ String payload(List<FamilyProfile> values)=>jsonEncode([for(final p in values)for(final m in p.schedules){'id':'family:${p.id}:${m.id}','hour':m.hour,'minute':m.minute,'weekdays':m.weekdays,'startDate':m.startDate,'endDate':m.endDate,'intervalDays':m.intervalDays}]);
  Future<void> setReminders(bool value)async{if(busy||failed)return;setState(()=>busy=true);try{final ok=await channel.invokeMethod<bool>(value?'enableFamily':'disableFamily',value?payload(profiles):null)??false;if(!ok)throw StateError('Not enabled');if(mounted)setState(()=>reminders=value);}catch(_){if(mounted)careToast(context,'Could not change reminders. Check Android notification permissions.',error:true);}finally{if(mounted)setState(()=>busy=false);}}
  @override void initState(){super.initState();load();}
  Future<void> load()async{
