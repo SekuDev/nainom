@@ -15,12 +15,20 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
+import android.view.WindowManager
+import java.util.concurrent.Executors
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity: FlutterActivity() {
     private var ocrResult: MethodChannel.Result? = null
+    private var vaultResult: MethodChannel.Result? = null
+    private var vaultTitle = ""
+    private val vaultExecutor=Executors.newSingleThreadExecutor()
+    private fun vaultWork(result:MethodChannel.Result,task:()->Any?){
+        vaultExecutor.execute{try{val data=task();runOnUiThread{result.success(data)}}catch(e:Exception){runOnUiThread{result.error("VAULT","Document operation unavailable",null)}}}
+    }
     private val channelId = "nainom_test"
     private fun manager() = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     private fun createChannel() {
@@ -41,6 +49,22 @@ class MainActivity: FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         createChannel()
+        vaultExecutor.execute{DocumentVault.cleanTemporary(this)}
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"com.nainom.app/vault").setMethodCallHandler{call,result->
+            try{when(call.method){
+                "list"->vaultWork(result){DocumentVault.list(this)}
+                "preview"->{val id=call.argument<String>("id")!!;val page=call.argument<Int>("page")?:0;vaultWork(result){DocumentVault.preview(this,id,page)}}
+                "remove"->{val id=call.arguments as String;vaultWork(result){DocumentVault.remove(this,id);true}}
+                "protect"->{if(call.arguments==true)window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);result.success(true)}
+                "pick"->{
+                    if(vaultResult!=null){result.error("BUSY","Document picker already open",null);return@setMethodCallHandler}
+                    val title=call.arguments as String;require(title.isNotBlank()&&title.length<=80)
+                    vaultTitle=title;vaultResult=result
+                    try{startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES,arrayOf("image/jpeg","image/png","application/pdf")).putExtra(Intent.EXTRA_LOCAL_ONLY,true),783)}catch(e:Exception){vaultResult=null;throw e}
+                }
+                else->result.notImplemented()
+            }}catch(e:Exception){result.error("VAULT","Document action unavailable",null)}
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.nainom.app/ocr").setMethodCallHandler { call, result ->
             if(call.method != "pickText") { result.notImplemented(); return@setMethodCallHandler }
             if(ocrResult != null) { result.error("BUSY", "An image is already being processed", null); return@setMethodCallHandler }
@@ -97,6 +121,14 @@ class MainActivity: FlutterActivity() {
     @Deprecated("Activity result bridge")
     override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?) {
         super.onActivityResult(requestCode,resultCode,data)
+        if(requestCode==783){
+            val reply=vaultResult?:return
+            val title=vaultTitle;vaultResult=null;vaultTitle=""
+            val uri=data?.data
+            if(resultCode!=Activity.RESULT_OK||uri==null){reply.success(null);return}
+            vaultWork(reply){DocumentVault.import(this,uri,title)}
+            return
+        }
         if(requestCode!=782)return
         val reply=ocrResult?:return
         val uri=data?.data

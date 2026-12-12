@@ -27,6 +27,7 @@ import 'core/command_center.dart';
 import 'core/calendar.dart';
 import 'core/performance.dart';
 import 'core/schedule_controls.dart';
+import 'core/document_vault.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -161,6 +162,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       AppDestination('Family profiles','Separate sample records','caregiver',Icons.groups_outlined,openFamily),
       AppDestination('Health records','Vitals, lab results and visits','journal symptoms allergy',Icons.monitor_heart_outlined,openHealth),
       AppDestination('Package scanner','Barcode and printed text','ocr camera photo',Icons.qr_code_scanner,()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const ScanPage()))),
+      AppDestination('Document vault','Local sample file storage','pdf photo document',Icons.folder_outlined,()=>openTool('Document vault',const DocumentVaultPage())),
       AppDestination('Inventory','Manage stock notes','supply refill expiry',Icons.inventory_2_outlined,()=>openTool('Inventory',InventoryPage(prefs:widget.prefs))),
       AppDestination('Reminders','Notification settings','alarm permission',Icons.notifications_outlined,()=>openTool('Reminders',TimeDiagnostics(meds:meds))),
       AppDestination('Motion performance','Measure a rendering sample','fps speed benchmark',Icons.speed,()=>openTool('Motion performance',const PerformanceCheck())),
@@ -181,6 +183,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     ToolTile(icon:Icons.groups_outlined,title:'Caregiver contacts',subtitle:'Local contact notes, no sharing',onTap:()=>openTool('Caregiver contacts',LocalTools(prefs:widget.prefs,kind:'caregiver',meds:meds))),
     ToolTile(icon:Icons.receipt_long_outlined,title:'Consultation summary',subtitle:'Review and copy your test medication list',onTap:()=>openTool('Consultation summary',ConsultationSummary(meds:meds))),
     ToolTile(icon:Icons.school_outlined,title:'Help and tutorials',subtitle:'Learn how the tools work',onTap:()=>openTool('Getting started',const Column(children:[GuideWelcome(),SizedBox(height:14),GuidePanel()]))),
+    ToolTile(icon:Icons.folder_outlined,title:'Document vault',subtitle:'Import and preview sample PDFs and images',onTap:()=>openTool('Document vault',const DocumentVaultPage())),
     ToolTile(icon:Icons.speed,title:'Motion performance',subtitle:'Measure rendering on this device',onTap:()=>openTool('Motion performance',const PerformanceCheck())),
     ToolTile(icon:Icons.auto_awesome_outlined,title:'MotionCore lab',subtitle:'Explore visual interactions',onTap:()=>openTool('MotionCore',const MotionGallery())),
     panel(Column(children:[CareText('Appearance',style:Theme.of(context).textTheme.titleLarge),SwitchListTile(title:const CareText('Dark mode'),value:widget.dark,onChanged:(v)=>widget.onSetting('dark',v)),SwitchListTile(title:const CareText('Larger text'),value:widget.large,onChanged:(v)=>widget.onSetting('large',v)),SwitchListTile(title:const CareText('Reduce motion'),value:widget.reduce,onChanged:(v)=>widget.onSetting('reduce',v)),SwitchListTile(title:const CareText('Faster transitions'),subtitle:const CareText('Use shorter animations throughout the app.'),value:MotionIntensity.of(context)<1,onChanged:(v)=>widget.onSetting('softMotion',v)),SwitchListTile(title:const CareText('Filipino interface'),subtitle:const Text('Navigation and common controls. Official medical text stays in its source language.'),value:CareLanguage.enabled(context),onChanged:(v)=>widget.onSetting('filipino',v))])),

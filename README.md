@@ -55,3 +55,5 @@ Label reader gains exact-identity product-code and revision history endpoints, c
 
 ## 1.8 schedule craft
 User-entered 2–30-day recurrence anchored to the start date, with weekly migration compatibility, personal/family native alarm payloads and bounded calendar-day recurrence. Native scheduling attempts rollback on partial failure. Character time wheel with keyboard alternative and haptics; no automatic dose or frequency advice. Physical alarm delivery still requires verification.
+
+Local sample-document vault: JPEG, PNG and PDF copies encrypted at rest using Android Keystore AES-GCM, per-record authenticated context, bounded size/count, private preview and deletion. PDF rendering temporarily decrypts a file into private cache; it is deleted after rendering and on startup cleanup. Screenshot protection is requested while the vault route is mounted. No independent security audit or cross-device sharing.
