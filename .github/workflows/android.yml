@@ -40,6 +40,7 @@ jobs:
           for old,new in [('compileSdk = flutter.compileSdkVersion','compileSdk = 36'),('minSdk = flutter.minSdkVersion','minSdk = 23'),('ndkVersion = flutter.ndkVersion','ndkVersion = "27.0.12077973"')]:
               assert old in s, old
               s=s.replace(old,new)
+          s += '\n dependencies { implementation("com.google.mlkit:text-recognition:16.0.1") }\n'
           p.write_text(s)
           PY
           sed -i 's/android:label="app"/android:label="Nainom"/' android/app/src/main/AndroidManifest.xml
@@ -62,6 +63,8 @@ jobs:
                   <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
               </intent-filter>
           </receiver></application>""")
+          s=s.replace("<application",'<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n    <application',1)
+          s=s.replace('<action android:name="android.intent.action.MY_PACKAGE_REPLACED" />','<action android:name="android.intent.action.MY_PACKAGE_REPLACED" /><action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />')
           assert '@mipmap/ic_launcher' in s
           s=s.replace('<application','<uses-permission android:name="android.permission.CAMERA" />\n    <application',1)
           p.write_text(s)
@@ -72,7 +75,7 @@ jobs:
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
-          name: Nainom-1.2-Continuum-Android
+          name: Nainom-1.3-Continuum-Android
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 7

@@ -1,6 +1,12 @@
 package com.nainom.app
 
 import android.Manifest
+import android.app.AlarmManager
+import android.net.Uri
+import android.app.Activity
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -14,6 +20,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity: FlutterActivity() {
+    private var ocrResult: MethodChannel.Result? = null
     private val channelId = "nainom_test"
     private fun manager() = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     private fun createChannel() {
@@ -30,11 +37,31 @@ class MainActivity: FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         createChannel()
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.nainom.app/ocr").setMethodCallHandler { call, result ->
+            if(call.method != "pickText") { result.notImplemented(); return@setMethodCallHandler }
+            if(ocrResult != null) { result.error("BUSY", "An image is already being processed", null); return@setMethodCallHandler }
+            try {
+                ocrResult=result
+                val intent=Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*").putExtra(Intent.EXTRA_LOCAL_ONLY,true)
+                startActivityForResult(intent, 782)
+            } catch(e:Exception) { ocrResult=null; result.error("PICK", "Could not open image picker", null) }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.nainom.app/time").setMethodCallHandler { call, result ->
             try {
                 when(call.method) {
                     "enabled" -> result.success(enabled())
                     "remindersEnabled" -> result.success(ReminderStore.enabled(this))
+                    "familyEnabled" -> result.success(ReminderStore.enabled(this,true))
+                    "enableFamily" -> result.success(enabled() && ReminderStore.configure(this,call.arguments as String,true,true))
+                    "disableFamily" -> result.success(ReminderStore.configure(this,"[]",false,true))
+                    "syncFamily" -> result.success(!ReminderStore.enabled(this,true) || ReminderStore.configure(this,call.arguments as String,true,true))
+                    "exactAvailable" -> result.success(ReminderStore.exactAvailable(this))
+                    "requestExact" -> {
+                        if(Build.VERSION.SDK_INT>=31 && !ReminderStore.exactAvailable(this)) {
+                            startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,Uri.parse("package:"+packageName)))
+                        }
+                        result.success(true)
+                    }
                     "enableReminders" -> result.success(enabled() && ReminderStore.configure(this,call.arguments as String,true))
                     "disableReminders" -> result.success(ReminderStore.configure(this,"[]",false))
                     "syncIfEnabled" -> result.success(!ReminderStore.enabled(this) || ReminderStore.configure(this,call.arguments as String,true))
@@ -61,5 +88,22 @@ class MainActivity: FlutterActivity() {
                 }
             } catch (e: Exception) { result.error("TIME_CORE", "Android notification action failed", null) }
         }
+    }
+
+    @Deprecated("Activity result bridge")
+    override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?) {
+        super.onActivityResult(requestCode,resultCode,data)
+        if(requestCode!=782)return
+        val reply=ocrResult?:return
+        val uri=data?.data
+        if(resultCode!=Activity.RESULT_OK||uri==null){ocrResult=null;reply.success(null);return}
+        val recognizer=TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+        try {
+            val image=InputImage.fromFilePath(this,uri)
+            recognizer.process(image)
+                .addOnSuccessListener { reply.success(it.text.take(20000)) }
+                .addOnFailureListener { reply.error("OCR","Text recognition failed",null) }
+                .addOnCompleteListener { recognizer.close();ocrResult=null }
+        }catch(e:Exception){recognizer.close();ocrResult=null;reply.error("OCR","Image could not be read",null)}
     }
 }

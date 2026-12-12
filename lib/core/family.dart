@@ -5,6 +5,8 @@ import 'medication.dart';
 import 'privacy.dart';
 import 'motion.dart';
 import 'experience.dart';
+import 'package:flutter/services.dart';
+import 'time_core.dart';
 
 class FamilyProfile {
  final String id,name;
@@ -21,15 +23,18 @@ class FamilyPage extends StatefulWidget {
  @override State<FamilyPage> createState()=>_FamilyPageState();
 }
 class _FamilyPageState extends State<FamilyPage>{
- List<FamilyProfile> profiles=[];String? selected;bool busy=true,failed=false;
+ List<FamilyProfile> profiles=[];String? selected;bool busy=true,failed=false,reminders=false;
+ static const channel=ReminderBridge.channel;
+ String payload(List<FamilyProfile> values)=>jsonEncode([for(final p in values)for(final m in p.schedules){'id':'family:${p.id}:${m.id}','hour':m.hour,'minute':m.minute,'weekdays':m.weekdays,'startDate':m.startDate,'endDate':m.endDate}]);
+ Future<void> setReminders(bool value)async{if(busy||failed)return;setState(()=>busy=true);try{final ok=await channel.invokeMethod<bool>(value?'enableFamily':'disableFamily',value?payload(profiles):null)??false;if(!ok)throw StateError('Not enabled');if(mounted)setState(()=>reminders=value);}catch(_){if(mounted)careToast(context,'Could not change reminders. Check Android notification permissions.',error:true);}finally{if(mounted)setState(()=>busy=false);}}
  @override void initState(){super.initState();load();}
  Future<void> load()async{
- try{final raw=await RecordStore.readTool(widget.prefs,'family_profiles_v1');final result=(jsonDecode(raw) as List).map((j)=>FamilyProfile.fromJson(Map<String,dynamic>.from(j as Map))).toList();if(mounted)setState(()=>profiles=result);}
+ try{final raw=await RecordStore.readTool(widget.prefs,'family_profiles_v1');final result=(jsonDecode(raw) as List).map((j)=>FamilyProfile.fromJson(Map<String,dynamic>.from(j as Map))).toList();final on=await channel.invokeMethod<bool>('familyEnabled')??false;if(mounted)setState((){profiles=result;reminders=on;});}
  catch(_){if(mounted)setState(()=>failed=true);}finally{if(mounted)setState(()=>busy=false);}
  }
  Future<void> persist(List<FamilyProfile> next,{String? selection})async{
  if(busy||failed)return;setState(()=>busy=true);
- try{await RecordStore.writeTool('family_profiles_v1',jsonEncode(next.map((p)=>p.toJson()).toList()));if(mounted)setState((){profiles=next;if(selection!=null)selected=selection;if(!profiles.any((p)=>p.id==selected))selected=null;});}
+ try{await RecordStore.writeTool('family_profiles_v1',jsonEncode(next.map((p)=>p.toJson()).toList()));if(mounted)setState((){profiles=next;if(selection!=null)selected=selection;if(!profiles.any((p)=>p.id==selected))selected=null;});try{final ok=await channel.invokeMethod<bool>('syncFamily',payload(next))??false;if(!ok)throw StateError('Sync failed');}catch(_){if(mounted)careToast(context,'Family schedules saved, but reminder sync failed. Review settings.',error:true);}}
  catch(_){if(mounted)careToast(context,'Could not save family records.',error:true);}
  finally{if(mounted)setState(()=>busy=false);}
  }
@@ -55,9 +60,9 @@ class _FamilyPageState extends State<FamilyPage>{
  final today=DateTime.now();
  return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
  Text('Family profiles',style:Theme.of(context).textTheme.headlineMedium),
- const SizedBox(height:8),const Text('Separate sample schedules and dose logs on this device. Family profiles do not send reminders or share records.'),
+ const SizedBox(height:8),const Text('Separate sample schedules and dose logs on this device. Optional reminders contain no names. No records are shared.'),
  const SizedBox(height:16),
- if(busy)const LinearProgressIndicator(),if(failed)const Text('Family records could not be loaded. Changes are disabled.'),
+ SwitchListTile(title:const Text('Family reminders'),subtitle:const Text('Delivery may be delayed or fail. Keep your usual reminders.'),value:reminders,onChanged:busy||failed?null:setReminders),if(busy)const LinearProgressIndicator(),if(failed)const Text('Family records could not be loaded. Changes are disabled.'),
  Wrap(spacing:10,runSpacing:10,children:[
  for(final p in profiles)Semantics(selected:p.id==selected,button:true,child:InkWell(borderRadius:BorderRadius.circular(24),onTap:busy?null:()=>setState(()=>selected=p.id),child:AnimatedContainer(duration:MotionCore.duration(context),padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:p.id==selected?c.primaryContainer:c.surface,border:Border.all(color:p.id==selected?c.primary:c.outlineVariant),borderRadius:BorderRadius.circular(24)),child:Column(mainAxisSize:MainAxisSize.min,children:[CircleAvatar(backgroundColor:c.primaryContainer,foregroundColor:c.onPrimaryContainer,child:Text(p.name.characters.first.toUpperCase())),const SizedBox(height:7),Text(p.name)])))),
  OutlinedButton.icon(onPressed:busy||failed||profiles.length>=12?null:create,icon:const Icon(Icons.person_add_alt_1),label:const Text('Add profile'))]),

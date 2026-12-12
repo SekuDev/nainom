@@ -38,3 +38,7 @@ Actual screen integrations: cold-start timeline, parallax-like orbit graphics, 3
 - Selected source-linked label rules, no safety clearance and no comprehensive clinical validation. Remaining MotionCore production coverage, caregiver profiles, language support, OCR, signing and physical-device verification remain open.
 
 - Independent sample family profile schedules and dose records (no remote access or family reminders); cabinet filters, expanding add menu, touch tilt and tool transitions. Do not treat these as verified clinical functions.
+
+## 1.3
+- Native photo-based OCR, editable text only, no automatic prescription import.
+- Separate family notification namespace, opt-in switch, private generic notification content, exact-alarm permission support and approximate fallback. Physical Android testing remains required.
