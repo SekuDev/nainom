@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'medication.dart';
 import 'design.dart';
+import 'privacy.dart';
 
 class LocalTools extends StatefulWidget {
   final SharedPreferences prefs; final String kind; final List<Medication> meds;
@@ -12,11 +13,12 @@ class LocalTools extends StatefulWidget {
 }
 class _LocalToolsState extends State<LocalTools>{
   List<Map<String,dynamic>> records=[];
-  bool broken=false,busy=false;
-  @override void initState(){super.initState();try{records=(jsonDecode(widget.prefs.getString('tool_${widget.kind}')??'[]') as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList();}catch(_){broken=true;}}
+  bool broken=false,busy=true;
+  @override void initState(){super.initState();load();}
+  Future<void> load()async{try{final raw=await RecordStore.readTool(widget.prefs,'tool_${widget.kind}');if(mounted)setState(()=>records=(jsonDecode(raw) as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList());}catch(_){if(mounted)setState(()=>broken=true);}finally{if(mounted)setState(()=>busy=false);}}
   Future<void> persist(List<Map<String,dynamic>> next)async{
     if(busy||broken)return;setState(()=>busy=true);
-    try{if(!await widget.prefs.setString('tool_${widget.kind}',jsonEncode(next)))throw StateError('Save failed');if(mounted)setState(()=>records=next);}
+    try{await RecordStore.writeTool('tool_${widget.kind}',jsonEncode(next));if(mounted)setState(()=>records=next);}
     catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Could not save your test record.')));}
     finally{if(mounted)setState(()=>busy=false);}
   }
@@ -27,7 +29,7 @@ class _LocalToolsState extends State<LocalTools>{
     final result=await showDialog<Map<String,dynamic>>(context:context,builder:(c)=>AlertDialog(title:Text('New ${widget.kind} entry'),content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:name,maxLength:80,decoration:const InputDecoration(labelText:'Title')),const SizedBox(height:12),TextField(controller:note,maxLength:500,maxLines:4,decoration:const InputDecoration(labelText:'Test details'))])),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cancel')),FilledButton(onPressed:(){if(name.text.trim().isNotEmpty)Navigator.pop(c,{'title':name.text.trim(),'note':note.text.trim(),'date':DateTime.now().toIso8601String()});},child:const Text('Save'))]));
     name.dispose();note.dispose();if(result!=null&&mounted)await persist([...records,result]);
   }
-  @override Widget build(BuildContext context)=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[SectionHero(eyebrow:'COMPANION',title:title,subtitle:hint,icon:Icons.edit_note_rounded),const SizedBox(height:14),const Text('Test data only. Local notes are not encrypted.'),const SizedBox(height:10),if(broken)const Text('Could not read existing records; changes disabled.'),FilledButton.icon(onPressed:busy||broken?null:add,icon:const Icon(Icons.add),label:const Text('Add test entry')),const SizedBox(height:14),if(records.isEmpty)const EmptyPanel(icon:Icons.note_alt_outlined,title:'Nothing recorded yet',subtitle:'Add an entry to try this tool.'),for(final e in records.asMap().entries)Padding(padding:const EdgeInsets.only(bottom:10),child:Card(child:ListTile(title:Text(e.value['title'].toString()),subtitle:Text(e.value['note'].toString()),trailing:IconButton(tooltip:'Delete entry',onPressed:busy||broken?null:()async{final yes=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('Delete this entry?'),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Delete'))]));if(yes==true&&mounted){final next=[...records]..removeAt(e.key);await persist(next);}},icon:const Icon(Icons.delete_outline))))]);
+  @override Widget build(BuildContext context)=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[SectionHero(eyebrow:'COMPANION',title:title,subtitle:hint,icon:Icons.edit_note_rounded),const SizedBox(height:14),const Text('Test data only. Secure storage integration is not independently verified.'),const SizedBox(height:10),if(broken)const Text('Could not read existing records; changes disabled.'),FilledButton.icon(onPressed:busy||broken?null:add,icon:const Icon(Icons.add),label:const Text('Add test entry')),const SizedBox(height:14),if(records.isEmpty)const EmptyPanel(icon:Icons.note_alt_outlined,title:'Nothing recorded yet',subtitle:'Add an entry to try this tool.'),for(final e in records.asMap().entries)Padding(padding:const EdgeInsets.only(bottom:10),child:Card(child:ListTile(title:Text(e.value['title'].toString()),subtitle:Text(e.value['note'].toString()),trailing:IconButton(tooltip:'Delete entry',onPressed:busy||broken?null:()async{final yes=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('Delete this entry?'),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Delete'))]));if(yes==true&&mounted){final next=[...records]..removeAt(e.key);await persist(next);}},icon:const Icon(Icons.delete_outline))))]);
 }
 class GuestCompare extends StatefulWidget{
   const GuestCompare({super.key});

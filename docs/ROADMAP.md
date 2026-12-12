@@ -1,5 +1,7 @@
 # Nainom roadmap
-## Continuum Plus 0.4.0
+## Continuum Max 0.5.0
+- Secure-storage plugin for primary records and notes, with read-back migration of existing plaintext preferences; device verification and audit pending. Native reminder metadata remains separate.
+- Multi-time schedule entry, editing existing entries, camera barcode/QR capture (raw code only). Not a medication identity or authenticity checker.
 - Approved artwork icon crop shared between launcher and Flutter header/splash; custom Azure theme, section heroes, separate page storage, weekly date strip and dedicated tools.
 - Local inventory/refill notes, journal, emergency notes, caregiver contacts, consultation clipboard summary and guest ingredient text comparison. These are not complete inventory automation, caregiver profiles, or clinical screening.
 - Flutter UI, schedule and logging, Azure theme, large text/reduced motion, local preferences.

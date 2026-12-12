@@ -1,8 +1,8 @@
 # nainom
 Nainom - Your daily dose of care. Medi-app for filipino's
 
-## Continuum Plus 0.4.0
-Android-first experimental Flutter prototype. Use fictional data only. Storage is not encrypted. TimeCore supports opt-in approximate Android schedule notifications and a diagnostic notification. Delivery is unverified and may be late or fail. Do not rely on it for real medication reminders. SafetyCore only compares exact ingredient text and cannot determine medication compatibility. Never use the app as your sole reminder or medical reference.
+## Continuum Max 0.5.0
+Android-first experimental Flutter prototype. Use fictional data only. Secure storage integration for medication records and companion notes is experimental and unverified on-device. Android reminder schedule metadata is still stored separately in local preferences. Existing plaintext test records are migrated when accessible. Do not enter real health data. TimeCore supports opt-in approximate Android schedule notifications and a diagnostic notification. Delivery is unverified and may be late or fail. Do not rely on it for real medication reminders. SafetyCore only compares exact ingredient text and cannot determine medication compatibility. Never use the app as your sole reminder or medical reference.
 
 KnowledgeCore searches US DailyMed product labels on demand. Search text is sent to DailyMed; never enter personal information. Results are not verified for Philippine products and do not constitute clinical advice.
 
