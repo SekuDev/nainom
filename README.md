@@ -18,3 +18,6 @@ Brand: original SVG, rasterized adaptive Android icon, real initialization scree
 
 ## 1.1 Continuum visual release
 Dedicated 2.2-second cold-start brand sequence (skipped for reduced motion), real initialization status, orbit/particle/wave graphics, text reveal, animated reference skeletons, session-only favorites, dose-record check drawing, feedback toasts and guided walkthrough. Release-mode APK remains a personal preview with development signing, not a validated medical product. No clinical or physical device testing is claimed.
+
+## 1.2 Continuum
+Six separate vector layers assemble the original mark before the wordmark. No tagline or decorative startup copy. The global preview strip has moved to contextual guidance. DailyMed name and label indexes now have server pagination, name-type filters and persistent secure-storage-backed bookmarks; local registration links to Philippine FDA. Eleven exact ingredient pair rules reference selected US labels, not a comprehensive clinical engine. Continue using sample records. Sources: https://dailymed.nlm.nih.gov/dailymed/webservices-help/v2/drugnames_api.cfm and https://dailymed.nlm.nih.gov/dailymed/webservices-help/v2/spls_api.cfm and https://lhncbc.nlm.nih.gov/RxNav/information/FAQs.html .

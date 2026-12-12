@@ -1,0 +1,52 @@
+import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+class LabelRule {
+  final String a,b,level,reason,setId;
+  const LabelRule(this.a,this.b,this.level,this.reason,this.setId);
+  Uri get source=>Uri.https('dailymed.nlm.nih.gov','/dailymed/drugInfo.cfm',{'setid':setId});
+}
+const labelRules=<LabelRule>[
+  LabelRule('sildenafil','nitroglycerin','Contraindication in US label','Organic nitrates can markedly increase the blood-pressure-lowering effect of sildenafil.','1ed2420b-478a-ca9c-0330-85c845acdd32'),
+  LabelRule('sildenafil','isosorbide mononitrate','Contraindication in US label','Organic nitrates can markedly increase the blood-pressure-lowering effect of sildenafil.','1ed2420b-478a-ca9c-0330-85c845acdd32'),
+  LabelRule('sildenafil','isosorbide dinitrate','Contraindication in US label','Organic nitrates can markedly increase the blood-pressure-lowering effect of sildenafil.','1ed2420b-478a-ca9c-0330-85c845acdd32'),
+  LabelRule('dofetilide','trimethoprim','Contraindication in US label','Trimethoprim increases dofetilide exposure, increasing the concern for dangerous heart rhythms.','26de5f8c-8cec-46f6-a468-69451758a278'),
+  LabelRule('dofetilide','verapamil','Contraindication in US label','Verapamil is listed as contraindicated with dofetilide.','5758b429-7970-b7f1-e063-6394a90ac843'),
+  LabelRule('dofetilide','hydrochlorothiazide','Contraindication in US label','Hydrochlorothiazide is listed as contraindicated with dofetilide.','5758b429-7970-b7f1-e063-6394a90ac843'),
+  LabelRule('simvastatin','clarithromycin','Contraindication in US label','Clarithromycin can raise simvastatin exposure and increase the risk of serious muscle injury.','d0a66646-6774-4fc6-9b26-a98c3a5df274'),
+  LabelRule('lovastatin','clarithromycin','Contraindication in US label','Clarithromycin can raise lovastatin exposure and increase the risk of serious muscle injury.','d0a66646-6774-4fc6-9b26-a98c3a5df274'),
+  LabelRule('warfarin','ibuprofen','Bleeding risk in US label','Concurrent use increases the risk of serious bleeding.','8eddba53-19c4-411b-b0d4-cb2f948ba125'),
+  LabelRule('warfarin','naproxen','Bleeding risk in US label','Concurrent use increases bleeding risk.','8eddba53-19c4-411b-b0d4-cb2f948ba125'),
+  LabelRule('warfarin','diclofenac','Bleeding risk in US label','Concurrent use increases bleeding risk.','8eddba53-19c4-411b-b0d4-cb2f948ba125'),
+];
+String canonicalIngredient(String s){
+ final v=s.toLowerCase().trim().replaceAll(RegExp(r'\s+'),' ');
+ return const {'sildenafil citrate':'sildenafil','warfarin sodium':'warfarin','paracetamol':'acetaminophen','glyceryl trinitrate':'nitroglycerin' }[v]??v;
+}
+List<LabelRule> reviewLabelRules(Iterable<String> ingredients){
+ final names=ingredients.expand((s)=>s.split(RegExp(r'[,/;+]'))).map(canonicalIngredient).where((s)=>s.isNotEmpty).toSet();
+ return labelRules.where((r)=>names.contains(r.a)&&names.contains(r.b)).toList();
+}
+class SafetyRulePanel extends StatelessWidget{
+ final List<String> ingredients;
+ const SafetyRulePanel({super.key,required this.ingredients});
+ @override Widget build(BuildContext context){
+ final matches=reviewLabelRules(ingredients);
+ final scheme=Theme.of(context).colorScheme;
+ return Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+ Text('Label-based interaction review',style:Theme.of(context).textTheme.titleLarge),
+ const SizedBox(height:6),
+ Text('Checks ${labelRules.length} selected pairs against entered generic ingredient names. It does not account for all brands, doses, timing, conditions or interactions.'),
+ const SizedBox(height:10),
+ if(matches.isEmpty)const Text('No listed pair matched. All other combinations remain unassessed. This is not a safety clearance.'),
+ for(final r in matches)Padding(padding:const EdgeInsets.only(top:10),child:Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:scheme.errorContainer,borderRadius:BorderRadius.circular(16)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+ Text('${r.a} + ${r.b}',style:TextStyle(fontWeight:FontWeight.w800,color:scheme.onErrorContainer)),
+ Text(r.level,style:TextStyle(fontWeight:FontWeight.w700,color:scheme.onErrorContainer)),
+ Text(r.reason,style:TextStyle(color:scheme.onErrorContainer)),
+ const Text('Contact a pharmacist or prescriber promptly for advice before using the combination. Do not independently stop or change prescribed treatment.'),
+ TextButton.icon(onPressed:()async{try{if(!await launchUrl(r.source,mode:LaunchMode.externalApplication))throw StateError('Unavailable');}catch(_){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Source could not be opened.')));}},icon:const Icon(Icons.open_in_new),label:const Text('Read source label'))
+ ]))),
+ const SizedBox(height:8),const Text('Source: selected US DailyMed labels reviewed December 12, 2026. Rules are not independently clinically validated. A pharmacist should review the complete medication list.')
+ ])));
+ }
+}

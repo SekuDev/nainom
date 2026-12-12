@@ -1,7 +1,7 @@
 name: nainom
 description: Your daily dose of care.
 publish_to: none
-version: 1.1.0+11
+version: 1.2.0+12
 environment:
   sdk: '>=3.8.0 <4.0.0'
 dependencies:
@@ -20,6 +20,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/continuum.svg
+    - assets/assembly/
     - assets/fonts/Manrope-OFL.txt
     - assets/fonts/PlusJakartaSans-OFL.txt
   fonts:

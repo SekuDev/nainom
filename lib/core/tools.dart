@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'medication.dart';
 import 'design.dart';
+import 'safety_rules.dart';
 import 'privacy.dart';
 
 class LocalTools extends StatefulWidget {
@@ -42,7 +43,7 @@ class _GuestCompareState extends State<GuestCompare>{
   @override Widget build(BuildContext context){
     final values=fields.map((c)=>normalizeIngredient(c.text)).where((s)=>s.isNotEmpty).toList();
     final matches=values.length-values.toSet().length;
-    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[const SectionHero(eyebrow:'INGREDIENT REVIEW',title:'Compare medicine entries',subtitle:'Exact text comparison only. Clinical drug interactions are not assessed.',icon:Icons.compare_arrows),const SizedBox(height:16),for(var i=0;i<fields.length;i++)Padding(padding:const EdgeInsets.only(bottom:10),child:TextField(controller:fields[i],decoration:InputDecoration(labelText:'Ingredient ${i+1}'),onChanged:(_)=>setState(()=>assessed=false))),OutlinedButton.icon(onPressed:fields.length>=10?null:()=>setState((){fields.add(TextEditingController());assessed=false;}),icon:const Icon(Icons.add),label:const Text('Add another ingredient')),FilledButton(onPressed:values.length<2?null:()=>setState(()=>assessed=true),child:const Text('Compare text')),if(assessed)Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(matches>0?'Matching text found':'No exact matches',style:Theme.of(context).textTheme.titleLarge),const Text('Compatibility remains unknown. Consult a pharmacist before changing any treatment.')])) )]);
+    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[const SectionHero(eyebrow:'INGREDIENT REVIEW',title:'Compare medicine entries',subtitle:'Selected label-based alerts and exact text comparison. Not comprehensive.',icon:Icons.compare_arrows),const SizedBox(height:16),for(var i=0;i<fields.length;i++)Padding(padding:const EdgeInsets.only(bottom:10),child:TextField(controller:fields[i],decoration:InputDecoration(labelText:'Ingredient ${i+1}'),onChanged:(_)=>setState(()=>assessed=false))),OutlinedButton.icon(onPressed:fields.length>=10?null:()=>setState((){fields.add(TextEditingController());assessed=false;}),icon:const Icon(Icons.add),label:const Text('Add another ingredient')),FilledButton(onPressed:values.length<2?null:()=>setState(()=>assessed=true),child:const Text('Review ingredients')),if(assessed)SafetyRulePanel(ingredients:values),if(assessed)Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(matches>0?'Matching text found':'No exact matches',style:Theme.of(context).textTheme.titleLarge),const Text('Compatibility remains unknown. Consult a pharmacist before changing any treatment.')])) )]);
   }
 }
 class ConsultationSummary extends StatelessWidget{

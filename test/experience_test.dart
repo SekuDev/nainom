@@ -11,7 +11,7 @@ void main(){
  });
  testWidgets('reduced-motion intro is immediately readable',(tester)async{
    await tester.pumpWidget(const MaterialApp(home:ContinuumIntro(message:'Opening records',reduced:true)));
-   await tester.pumpAndSettle();expect(find.text('Opening records'),findsOneWidget);
+   await tester.pumpAndSettle();expect(find.text('nainom.'),findsOneWidget);expect(find.text('Opening records'),findsNothing);
    expect(tester.takeException(),isNull);
  });
 }

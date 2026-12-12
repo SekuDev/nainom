@@ -31,3 +31,8 @@ The app is a prototype; no clinical validation, physical-device reliability veri
 
 ## 1.1 visual integration
 Actual screen integrations: cold-start timeline, parallax-like orbit graphics, 3D logo entrance, text/shimmer reveal, reduced-motion bypass, dashboard action entrance, drawn check, status swaps, success toast and haptics after saved records, search clear icon dissolve, reference skeletons and entrances, session favorites, form button validation shake, interactive tutorial. Remaining effects are still catalog previews where not independently integrated. No celebrations for taking medication. Clinical, privacy, alarm reliability and release signing gates remain.
+
+## 1.2
+- Six-stage vector assembly and minimal startup. Contextual safety notices instead of the persistent top strip.
+- Browse full remote DailyMed name and label indexes through pagination, filters and exact label links; persistent bookmarks, no complete offline index or Philippine registry integration.
+- Selected source-linked label rules, no safety clearance and no comprehensive clinical validation. Remaining MotionCore production coverage, caregiver profiles, language support, OCR, signing and physical-device verification remain open.

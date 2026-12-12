@@ -24,7 +24,7 @@ class Azure {
 }
 class BrandHeader extends StatelessWidget {
   const BrandHeader({super.key});
-  @override Widget build(BuildContext context)=>Row(children:[const ContinuumMark(size:48),const SizedBox(width:10),Flexible(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[Text('nainom.',style:Theme.of(context).textTheme.titleLarge?.copyWith(color:Theme.of(context).colorScheme.primary,fontWeight:FontWeight.w800,letterSpacing:-1.5,fontSize:27)),Text('Your daily dose of care',style:Theme.of(context).textTheme.labelSmall)]))]);
+  @override Widget build(BuildContext context)=>Row(children:[const ContinuumMark(size:48),const SizedBox(width:10),Flexible(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[Text('nainom.',style:Theme.of(context).textTheme.titleLarge?.copyWith(color:Theme.of(context).colorScheme.primary,fontWeight:FontWeight.w800,letterSpacing:-1.5,fontSize:27))]))]);
 }
 class SectionHero extends StatelessWidget {
   final String eyebrow,title,subtitle; final IconData icon;
@@ -78,7 +78,7 @@ class StartupScreen extends StatelessWidget {
           SizedBox(width:126,child:LinearProgressIndicator(value:ready?1:null,minHeight:3,borderRadius:BorderRadius.circular(3),backgroundColor:Colors.white24,color:const Color(0xff54d9ff))),
           const SizedBox(height:14),Text(message,style:const TextStyle(color:Color(0xffc5e6ff),fontWeight:FontWeight.w600))
         ]))),
-        const Positioned(bottom:18,left:16,right:16,child:Text('CARE  /  CLARITY  /  CONTINUITY',textAlign:TextAlign.center,style:TextStyle(color:Color(0xffa1c8eb),fontSize:10,fontWeight:FontWeight.w700,letterSpacing:2.2)))
+        const Positioned(bottom:18,left:16,right:16,child:Text('',textAlign:TextAlign.center,style:TextStyle(color:Color(0xffa1c8eb),fontSize:10,fontWeight:FontWeight.w700,letterSpacing:2.2)))
       ]);
     })));
   }

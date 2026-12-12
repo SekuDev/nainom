@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'motion.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 class ContinuumIntro extends StatefulWidget{
   final String message;final bool reduced;
@@ -9,28 +10,38 @@ class ContinuumIntro extends StatefulWidget{
 }
 class _ContinuumIntroState extends State<ContinuumIntro> with SingleTickerProviderStateMixin{
   late final AnimationController motion;
-  @override void initState(){super.initState();motion=AnimationController(vsync:this,duration:const Duration(milliseconds:2200));}
+  @override void initState(){super.initState();motion=AnimationController(vsync:this,duration:const Duration(milliseconds:2600));}
   @override void didChangeDependencies(){super.didChangeDependencies();if(widget.reduced||MediaQuery.disableAnimationsOf(context)){motion.stop();motion.value=1;}else if(motion.value==0){motion.forward();}}
   @override void didUpdateWidget(covariant ContinuumIntro old){super.didUpdateWidget(old);if(widget.reduced&&!old.reduced){motion.stop();motion.value=1;}}
   @override void dispose(){motion.dispose();super.dispose();}
   double phase(double t,double a,double b)=>Curves.easeOutCubic.transform(((t-a)/(b-a)).clamp(0.0,1.0).toDouble());
   @override Widget build(BuildContext context)=>Scaffold(backgroundColor:const Color(0xff061934),body:SafeArea(child:AnimatedBuilder(animation:motion,builder:(context,_){
-    final t=motion.value,mark=phase(t,.08,.52),word=phase(t,.36,.75),tag=phase(t,.58,.91);
+    final t=motion.value,word=phase(t,.77,.98);
     return Stack(fit:StackFit.expand,children:[
-      const DecoratedBox(decoration:BoxDecoration(gradient:RadialGradient(center:Alignment(0,-.23),radius:1.25,colors:[Color(0xff175fa2),Color(0xff0a2c53),Color(0xff06152c)]))),
+      const DecoratedBox(decoration:BoxDecoration(gradient:RadialGradient(center:Alignment(0,-.1),radius:1.05,colors:[Color(0xffc7efff),Color(0xff46b9ef),Color(0xff0860bb),Color(0xff063278)]))),
       RepaintBoundary(child:CustomPaint(painter:_IntroField(t))),
-      Center(child:SingleChildScrollView(padding:const EdgeInsets.all(28),child:Column(mainAxisSize:MainAxisSize.min,children:[
-        Opacity(opacity:mark,child:Transform(transform:Matrix4.identity()..setEntry(3,2,.001)..rotateY(.23*(1-mark))..scale(.78+.22*mark),alignment:Alignment.center,child:Container(width:164,height:164,padding:const EdgeInsets.all(14),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Colors.white,Color(0xffd9f3ff)],begin:Alignment.topLeft,end:Alignment.bottomRight),borderRadius:BorderRadius.circular(46),boxShadow:[BoxShadow(color:const Color(0xff51ccff).withOpacity(.13+.22*mark),blurRadius:38,spreadRadius:3)]),child:const ContinuumMark(size:136)))),
-        const SizedBox(height:28),
-        Opacity(opacity:word,child:Transform.translate(offset:Offset(0,18*(1-word)),child:ShaderMask(shaderCallback:(rect)=>LinearGradient(begin:Alignment(-1.8+3.6*t,0),end:Alignment(-.6+3.6*t,0),colors:const [Colors.white,Color(0xffa5eaff),Colors.white]).createShader(rect),child:const Text('nainom.',style:TextStyle(fontFamily:'Jakarta',fontSize:54,fontWeight:FontWeight.w800,letterSpacing:-3.5,color:Colors.white))))),
-        const SizedBox(height:4),Opacity(opacity:tag,child:const Text('Your daily dose of care',textAlign:TextAlign.center,style:TextStyle(color:Color(0xffd0eaff),fontSize:17,fontWeight:FontWeight.w600))),
-        const SizedBox(height:42),
-        Row(mainAxisAlignment:MainAxisAlignment.center,children:[for(var i=0;i<3;i++)Container(margin:const EdgeInsets.symmetric(horizontal:4),width:8+5*math.sin(math.pi*phase(t,i*.1,.8+i*.05)),height:8,decoration:BoxDecoration(color:Color.lerp(const Color(0xff487caf),const Color(0xffa1eaff),phase(t,i*.15,.95)),borderRadius:BorderRadius.circular(12)))]),
-        const SizedBox(height:14),Semantics(liveRegion:true,child:Text(widget.message,textAlign:TextAlign.center,style:const TextStyle(color:Color(0xffbfe4ff),fontWeight:FontWeight.w600)))
+      Center(child:SingleChildScrollView(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[
+        SizedBox(width:240,height:240,child:Stack(fit:StackFit.expand,children:[
+          for(var i=0;i<6;i++)_AssemblyPart(index:i,progress:phase(t,[0.02,.16,.33,.48,.58,.69][i],[.27,.43,.60,.68,.83,.88][i])),
+        ])),
+        const SizedBox(height:12),
+        Opacity(opacity:word,child:Transform.translate(offset:Offset(0,14*(1-word)),child:const Text('nainom.',style:TextStyle(fontFamily:'Jakarta',fontSize:51,fontWeight:FontWeight.w800,letterSpacing:-3,color:Color(0xff062e79))))),
       ]))),
-      const Positioned(bottom:16,left:20,right:20,child:Text('CARE  •  CLARITY  •  CONTINUITY',textAlign:TextAlign.center,style:TextStyle(color:Color(0xffa0c6ed),fontSize:10,fontWeight:FontWeight.w700,letterSpacing:1.7)))
+      // Loading status is available to assistive technology, not extra visual copy.
+      Positioned(top:0,left:0,child:Semantics(label:widget.message,liveRegion:true,child:const SizedBox.shrink()))
     ]);
   })));
+}
+class _AssemblyPart extends StatelessWidget{
+  final int index;final double progress;
+  const _AssemblyPart({required this.index,required this.progress});
+  @override Widget build(BuildContext context)=>Opacity(opacity:progress,child:ClipRect(clipper:_AssemblyClip(progress,index==1||index==3),child:SvgPicture.asset('assets/assembly/part$index.svg',fit:BoxFit.contain,excludeFromSemantics:true)));
+}
+class _AssemblyClip extends CustomClipper<Rect>{
+  final double progress;final bool vertical;
+  const _AssemblyClip(this.progress,this.vertical);
+  @override Rect getClip(Size size)=>vertical?Rect.fromLTWH(0,0,size.width,size.height*progress):Rect.fromLTWH(0,0,size.width*progress,size.height);
+  @override bool shouldReclip(covariant _AssemblyClip old)=>old.progress!=progress||old.vertical!=vertical;
 }
 class _IntroField extends CustomPainter{
   final double t;_IntroField(this.t);
