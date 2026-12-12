@@ -1,5 +1,7 @@
 # Nainom roadmap
-## Continuum Max 0.5.0
+## Continuum Ultra 0.6.0
+- Exact-label openFDA reader with original DailyMed link, source date, documented sections, explicit missing-section states and prominent boxed warnings when returned.
+- Manual inventory with quantity, units, refill thresholds, expiry, editing and removal.
 - Secure-storage plugin for primary records and notes, with read-back migration of existing plaintext preferences; device verification and audit pending. Native reminder metadata remains separate.
 - Multi-time schedule entry, editing existing entries, camera barcode/QR capture (raw code only). Not a medication identity or authenticity checker.
 - Approved artwork icon crop shared between launcher and Flutter header/splash; custom Azure theme, section heroes, separate page storage, weekly date strip and dedicated tools.

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'label_detail.dart';
 
 class LabelResult {
   final String title, setId, published;
@@ -55,7 +56,7 @@ class _KnowledgeSearchState extends State<KnowledgeSearch>{
     if(loading)const Padding(padding:EdgeInsets.symmetric(vertical:12),child:LinearProgressIndicator()),
     if(error!=null)Text(error!),
     if(searched&&!loading&&error==null&&results.isEmpty)const Text('No matching labels returned. This is not proof the medicine is unavailable.'),
-    ...results.map((r)=>ListTile(contentPadding:EdgeInsets.zero,title:Text(r.title),subtitle:Text('DailyMed • ${r.published}'),trailing:const Icon(Icons.open_in_new),onTap:()async{try{if(!await launchUrl(r.url,mode:LaunchMode.externalApplication))throw StateError('Cannot open');}catch(_){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Could not open label.')));}})),
+    ...results.map((r)=>ListTile(contentPadding:EdgeInsets.zero,title:Text(r.title),subtitle:Text('DailyMed • ${r.published}'),trailing:const Icon(Icons.chevron_right_rounded),onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>LabelDetailPage(title:r.title,setId:r.setId,published:r.published,source:r.url))))),
     if(results.isNotEmpty)const Text('Up to 20 results. Verify the exact product, strength and formulation with a pharmacist. This search is not an interaction checker.')
   ])));
 }
