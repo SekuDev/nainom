@@ -22,6 +22,7 @@ import 'core/order.dart';
 import 'core/visual.dart';
 import 'core/health.dart';
 import 'core/glass.dart';
+import 'core/kap.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();

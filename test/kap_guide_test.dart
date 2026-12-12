@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nainom/core/visual.dart';
+import 'package:nainom/core/kap.dart';
 void main(){
  testWidgets('Kap guide exposes genuine destinations without medical actions',(tester)async{
   int action=-1;
