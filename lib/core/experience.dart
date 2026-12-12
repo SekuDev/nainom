@@ -90,3 +90,37 @@ class _GuideWelcomeState extends State<GuideWelcome>{
   }
 }
 void careHaptic(BuildContext context){if(!MediaQuery.disableAnimationsOf(context))HapticFeedback.selectionClick();}
+
+class QuickMenu extends StatefulWidget{
+ final VoidCallback add,scan,inventory;
+ final bool canAdd;
+ const QuickMenu({super.key,required this.add,required this.scan,required this.inventory,required this.canAdd});
+ @override State<QuickMenu> createState()=>_QuickMenuState();
+}
+class _QuickMenuState extends State<QuickMenu>{
+ bool open=false;
+ void choose(VoidCallback action){setState(()=>open=false);action();}
+ @override Widget build(BuildContext context){
+ final c=Theme.of(context).colorScheme;
+ return Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.end,children:[
+ AnimatedSize(duration:MotionCore.duration(context,260),curve:Curves.easeOutCubic,alignment:Alignment.bottomRight,child:open?Card(child:Padding(padding:const EdgeInsets.all(9),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.end,children:[
+ TextButton.icon(onPressed:widget.canAdd?()=>choose(widget.add):null,icon:const Icon(Icons.medication_outlined),label:const Text('Add medicine')),
+ TextButton.icon(onPressed:()=>choose(widget.scan),icon:const Icon(Icons.qr_code_scanner),label:const Text('Scan package')),
+ TextButton.icon(onPressed:()=>choose(widget.inventory),icon:const Icon(Icons.inventory_2_outlined),label:const Text('Inventory'))
+ ]))):const SizedBox.shrink()),
+ const SizedBox(height:5),FloatingActionButton.extended(heroTag:'medicine-quick-menu',backgroundColor:c.primary,foregroundColor:c.onPrimary,onPressed:()=>setState(()=>open=!open),icon:AnimatedRotation(turns:open ? 0.125 : 0.0,duration:MotionCore.duration(context),child:const Icon(Icons.add_rounded)),label:MotionValue(value:open?'Close':'Add'))
+ ]);
+ }
+}
+class CardTilt extends StatefulWidget{
+ final Widget child;
+ const CardTilt({super.key,required this.child});
+ @override State<CardTilt> createState()=>_CardTiltState();
+}
+class _CardTiltState extends State<CardTilt>{
+ bool down=false;
+ @override Widget build(BuildContext context){
+ final reduce=MediaQuery.disableAnimationsOf(context);
+ return Listener(onPointerDown:(_)=>setState(()=>down=true),onPointerUp:(_)=>setState(()=>down=false),onPointerCancel:(_)=>setState(()=>down=false),child:TweenAnimationBuilder<double>(tween:Tween(end:(down && !reduce) ? 1.0 : 0.0),duration:MotionCore.duration(context,160),builder:(context,t,child)=>Transform(alignment:Alignment.center,transform:Matrix4.identity()..setEntry(3,2,.001)..rotateX(.035*t)..scale(1-.012*t),child:child),child:widget.child));
+ }
+}

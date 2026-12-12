@@ -21,3 +21,5 @@ Dedicated 2.2-second cold-start brand sequence (skipped for reduced motion), rea
 
 ## 1.2 Continuum
 Six separate vector layers assemble the original mark before the wordmark. No tagline or decorative startup copy. The global preview strip has moved to contextual guidance. DailyMed name and label indexes now have server pagination, name-type filters and persistent secure-storage-backed bookmarks; local registration links to Philippine FDA. Eleven exact ingredient pair rules reference selected US labels, not a comprehensive clinical engine. Continue using sample records. Sources: https://dailymed.nlm.nih.gov/dailymed/webservices-help/v2/drugnames_api.cfm and https://dailymed.nlm.nih.gov/dailymed/webservices-help/v2/spls_api.cfm and https://lhncbc.nlm.nih.gov/RxNav/information/FAQs.html .
+
+Family profiles: separate local sample schedules and daily dose records, with create/edit/remove and no family reminder delivery or sharing. Medicine cabinet filters, expandable quick menu, touch tilt and reduced-motion-aware tool transitions.

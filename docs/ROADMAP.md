@@ -36,3 +36,5 @@ Actual screen integrations: cold-start timeline, parallax-like orbit graphics, 3
 - Six-stage vector assembly and minimal startup. Contextual safety notices instead of the persistent top strip.
 - Browse full remote DailyMed name and label indexes through pagination, filters and exact label links; persistent bookmarks, no complete offline index or Philippine registry integration.
 - Selected source-linked label rules, no safety clearance and no comprehensive clinical validation. Remaining MotionCore production coverage, caregiver profiles, language support, OCR, signing and physical-device verification remain open.
+
+- Independent sample family profile schedules and dose records (no remote access or family reminders); cabinet filters, expanding add menu, touch tilt and tool transitions. Do not treat these as verified clinical functions.

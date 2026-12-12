@@ -48,7 +48,7 @@ class _MotionLabState extends State<MotionLab> with SingleTickerProviderStateMix
   @override Widget build(BuildContext context){
     final colors=Theme.of(context).colorScheme;
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      const SectionHero(eyebrow:'MOTIONCORE LAB',title:'Motion with purpose.',subtitle:'44 named effect previews for exploration. Some are visual prototypes, not production-integrated components.',icon:Icons.auto_awesome_outlined),
+      const SectionHero(eyebrow:'MOTIONCORE LAB',title:'44 motion effects',subtitle:'Try each effect. Some are demonstrations rather than integrated screen components.',icon:Icons.auto_awesome_outlined),
       const SizedBox(height:14),
       Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         Text('Choose an effect',style:Theme.of(context).textTheme.titleLarge),
