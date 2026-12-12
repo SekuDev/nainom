@@ -71,7 +71,7 @@ class _KapPainter extends CustomPainter{
  final capsule=RRect.fromRectAndRadius(const Rect.fromLTWH(24,12,52,74),const Radius.circular(26));
  c.save();c.clipRRect(capsule);p.shader=const LinearGradient(colors:[Color(0xfffffaf1),Color(0xffe6dfd0)],begin:Alignment.topLeft,end:Alignment.bottomRight).createShader(const Rect.fromLTWH(24,12,52,74));c.drawRect(const Rect.fromLTWH(24,12,52,74),p);p.shader=const LinearGradient(colors:[Color(0xff68a3ff),Color(0xff1559c9)]).createShader(const Rect.fromLTWH(24,12,52,30));c.drawRect(const Rect.fromLTWH(24,12,52,30),p);p.shader=null;c.restore();
  line(const Offset(34,23),const Offset(34,35),Colors.white.withOpacity(.7),5);
- final look=3*gaze.clamp(-1.0,1.0);dot(41+look,54,3.8,const Color(0xff102844));dot(59+look,54,3.8,const Color(0xff102844));dot(42+look,52,1.2,Colors.white);dot(60+look,52,1.2,Colors.white);
+ final look=3.0*gaze.clamp(-1.0,1.0).toDouble();dot(41+look,54,3.8,const Color(0xff102844));dot(59+look,54,3.8,const Color(0xff102844));dot(42+look,52,1.2,Colors.white);dot(60+look,52,1.2,Colors.white);
  dot(34,62,3.6,const Color(0xfff2a0ac));dot(66,62,3.6,const Color(0xfff2a0ac));
  p..color=const Color(0xff102844)..style=PaintingStyle.stroke..strokeWidth=2.2..strokeCap=StrokeCap.round;c.drawPath(Path()..moveTo(45,63)..quadraticBezierTo(50,68,55,63),p);
  c.restore();

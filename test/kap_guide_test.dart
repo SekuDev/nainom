@@ -8,7 +8,7 @@ void main(){
   await tester.tap(find.byIcon(Icons.menu_book_outlined).first);
   await tester.pumpAndSettle();
   expect(find.text('Find a medicine label'),findsNWidgets(2));
-  await tester.tap(find.widgetWithText(FilledButton,'Find a medicine label'));
+  await tester.tap(find.text('Find a medicine label').last);
   await tester.pumpAndSettle();
   expect(action,1);expect(tester.takeException(),isNull);
  });
