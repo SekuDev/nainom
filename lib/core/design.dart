@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'motion.dart';
 
@@ -6,9 +7,9 @@ class Azure {
   static ThemeData theme(Brightness brightness){
     final dark=brightness==Brightness.dark;
     final scheme=ColorScheme.fromSeed(seedColor:blue,brightness:brightness).copyWith(primary:dark?const Color(0xff83c9ff):deep,secondary:dark?sky:blue,surface:dark?const Color(0xff12243c):Colors.white,onSurface:dark?const Color(0xffedf6ff):navy,primaryContainer:dark?const Color(0xff12365b):const Color(0xffe2f1ff),onPrimaryContainer:dark?Colors.white:deep,outline:dark?const Color(0xff38516f):const Color(0xffc6d9eb),outlineVariant:dark?const Color(0xff243b54):const Color(0xffe2ecf5));
-    final base=ThemeData(useMaterial3:true,brightness:brightness,colorScheme:scheme,scaffoldBackgroundColor:dark?const Color(0xff071525):const Color(0xfff0f6fd));
+    final base=ThemeData(useMaterial3:true,fontFamily:'Manrope',brightness:brightness,colorScheme:scheme,scaffoldBackgroundColor:dark?const Color(0xff071525):const Color(0xfff4f8fc));
     return base.copyWith(
-      textTheme:base.textTheme.copyWith(headlineMedium:base.textTheme.headlineMedium?.copyWith(fontWeight:FontWeight.w800,letterSpacing:-1.2),titleLarge:base.textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w700,letterSpacing:-.4),bodyMedium:base.textTheme.bodyMedium?.copyWith(height:1.4)),
+      textTheme:base.textTheme.copyWith(displaySmall:base.textTheme.displaySmall?.copyWith(fontFamily:'Jakarta',fontWeight:FontWeight.w800,letterSpacing:-1.5),headlineMedium:base.textTheme.headlineMedium?.copyWith(fontFamily:'Jakarta',fontWeight:FontWeight.w800,letterSpacing:-1.1),headlineSmall:base.textTheme.headlineSmall?.copyWith(fontFamily:'Jakarta',fontWeight:FontWeight.w700,letterSpacing:-.6),titleLarge:base.textTheme.titleLarge?.copyWith(fontFamily:'Jakarta',fontWeight:FontWeight.w700,letterSpacing:-.5),titleMedium:base.textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800),bodyMedium:base.textTheme.bodyMedium?.copyWith(height:1.5,fontWeight:FontWeight.w500),labelLarge:base.textTheme.labelLarge?.copyWith(fontWeight:FontWeight.w700)),
       cardTheme:CardThemeData(color:scheme.surface,elevation:0,margin:EdgeInsets.zero,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(24),side:BorderSide(color:scheme.outlineVariant))),
       appBarTheme:AppBarTheme(backgroundColor:base.scaffoldBackgroundColor,surfaceTintColor:Colors.transparent,elevation:0,scrolledUnderElevation:0),
       navigationBarTheme:NavigationBarThemeData(backgroundColor:scheme.surface,indicatorColor:scheme.primaryContainer,elevation:0,height:72,labelTextStyle:WidgetStatePropertyAll(base.textTheme.labelSmall?.copyWith(fontWeight:FontWeight.w700))),
@@ -22,7 +23,7 @@ class Azure {
 }
 class BrandHeader extends StatelessWidget {
   const BrandHeader({super.key});
-  @override Widget build(BuildContext context)=>Row(children:[const ContinuumMark(size:48),const SizedBox(width:10),Flexible(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[Text('nainom.',style:Theme.of(context).textTheme.titleLarge?.copyWith(color:Theme.of(context).colorScheme.primary,fontWeight:FontWeight.w900,letterSpacing:-1.1,fontSize:25)),Text('Your daily dose of care',style:Theme.of(context).textTheme.labelSmall)]))]);
+  @override Widget build(BuildContext context)=>Row(children:[const ContinuumMark(size:48),const SizedBox(width:10),Flexible(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[Text('nainom.',style:Theme.of(context).textTheme.titleLarge?.copyWith(color:Theme.of(context).colorScheme.primary,fontWeight:FontWeight.w800,letterSpacing:-1.5,fontSize:27)),Text('Your daily dose of care',style:Theme.of(context).textTheme.labelSmall)]))]);
 }
 class SectionHero extends StatelessWidget {
   final String eyebrow,title,subtitle; final IconData icon;
@@ -41,7 +42,7 @@ class EmptyPanel extends StatelessWidget {
 class ToolTile extends StatelessWidget {
   final IconData icon;final String title,subtitle;final VoidCallback onTap;
   const ToolTile({super.key,required this.icon,required this.title,required this.subtitle,required this.onTap});
-  @override Widget build(BuildContext context)=>Card(child:InkWell(borderRadius:BorderRadius.circular(24),onTap:onTap,child:Padding(padding:const EdgeInsets.all(15),child:Row(children:[Container(width:49,height:49,decoration:BoxDecoration(color:Theme.of(context).colorScheme.primaryContainer,borderRadius:BorderRadius.circular(16)),child:Icon(icon,color:Theme.of(context).colorScheme.onPrimaryContainer)),const SizedBox(width:13),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w700)),Text(subtitle,style:Theme.of(context).textTheme.bodySmall)])),const Icon(Icons.chevron_right_rounded)]))));
+  @override Widget build(BuildContext context)=>Card(child:MotionSurface(radius:BorderRadius.circular(24),onTap:onTap,child:Padding(padding:const EdgeInsets.all(15),child:Row(children:[Container(width:49,height:49,decoration:BoxDecoration(color:Theme.of(context).colorScheme.primaryContainer,borderRadius:BorderRadius.circular(16)),child:Icon(icon,color:Theme.of(context).colorScheme.onPrimaryContainer)),const SizedBox(width:13),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w700)),Text(subtitle,style:Theme.of(context).textTheme.bodySmall)])),const Icon(Icons.chevron_right_rounded)]))));
 }
 class DateStrip extends StatelessWidget {
   final DateTime selected; final ValueChanged<DateTime> onChange;
@@ -56,11 +57,93 @@ class DateStrip extends StatelessWidget {
     ])));
   }
 }
-class BrandSplash extends StatelessWidget {
-  final Widget child;
-  const BrandSplash({super.key,required this.child});
-  @override Widget build(BuildContext context)=>Stack(children:[child,Positioned.fill(child:IgnorePointer(child:TweenAnimationBuilder<double>(tween:Tween(begin:0,end:1),duration:MotionCore.duration(context,820),builder:(context,t,_) {
-    if(t>=1)return const SizedBox.shrink();
-    return Opacity(opacity:t<.55?1:(1-t)/.45,child:ColoredBox(color:Theme.of(context).scaffoldBackgroundColor,child:Center(child:Column(mainAxisSize:MainAxisSize.min,children:[Transform.scale(scale:.85+.15*t,child:const ContinuumMark(size:138)),const SizedBox(height:14),Text('nainom.',style:TextStyle(fontSize:40,letterSpacing:-2,fontWeight:FontWeight.w900,color:Theme.of(context).colorScheme.primary)),const Text('Your daily dose of care')]))));
-  })))]);
+
+/// Full-screen startup UI; stays until the real local initialization finishes.
+class StartupScreen extends StatelessWidget {
+  final String message;final bool ready;
+  const StartupScreen({super.key,this.message='Opening your space',this.ready=false});
+  @override Widget build(BuildContext context){
+    final reduced=MediaQuery.disableAnimationsOf(context);
+    return Scaffold(backgroundColor:const Color(0xff071d3f),body:SafeArea(child:LayoutBuilder(builder:(context,limits){
+      return Stack(fit:StackFit.expand,children:[
+        const DecoratedBox(decoration:BoxDecoration(gradient:RadialGradient(center:Alignment(0,-.2),radius:1.2,colors:[Color(0xff1668a6),Color(0xff0b345e),Color(0xff06162f)]))),
+        IgnorePointer(child:TweenAnimationBuilder<double>(tween:Tween(begin:0,end:1),duration:reduced?Duration.zero:const Duration(milliseconds:1100),builder:(context,t,_)=>CustomPaint(painter:StartupOrbit(t)))),
+        Center(child:SingleChildScrollView(padding:const EdgeInsets.all(28),child:Column(mainAxisSize:MainAxisSize.min,children:[
+          TweenAnimationBuilder<double>(tween:Tween(begin:.78,end:1),duration:reduced?Duration.zero:const Duration(milliseconds:700),curve:Curves.easeOutCubic,builder:(context,t,child)=>Transform.scale(scale:t,child:Opacity(opacity:((t-.78)/.22).clamp(0.0,1.0).toDouble(),child:child)),child:Container(width:148,height:148,padding:const EdgeInsets.all(15),decoration:BoxDecoration(color:const Color(0xffeaf7ff),borderRadius:BorderRadius.circular(42),boxShadow:const [BoxShadow(color:Color(0x5528c8ff),blurRadius:38,spreadRadius:3)]),child:const ContinuumMark(size:118))),
+          const SizedBox(height:25),
+          const Text('nainom.',style:TextStyle(fontFamily:'Jakarta',fontSize:48,fontWeight:FontWeight.w800,letterSpacing:-3,color:Colors.white)),
+          const SizedBox(height:6),const Text('Your daily dose of care',style:TextStyle(fontFamily:'Manrope',color:Color(0xffd0eaff),fontSize:17,fontWeight:FontWeight.w600),textAlign:TextAlign.center),
+          const SizedBox(height:44),
+          SizedBox(width:126,child:LinearProgressIndicator(value:ready?1:null,minHeight:3,borderRadius:BorderRadius.circular(3),backgroundColor:Colors.white24,color:const Color(0xff54d9ff))),
+          const SizedBox(height:14),Text(message,style:const TextStyle(color:Color(0xffc5e6ff),fontWeight:FontWeight.w600))
+        ]))),
+        const Positioned(bottom:18,left:16,right:16,child:Text('CARE  /  CLARITY  /  CONTINUITY',textAlign:TextAlign.center,style:TextStyle(color:Color(0xffa1c8eb),fontSize:10,fontWeight:FontWeight.w700,letterSpacing:2.2)))
+      ]);
+    })));
+  }
+}
+class StartupOrbit extends CustomPainter {
+  final double t;const StartupOrbit(this.t);
+  @override void paint(Canvas c,Size s){
+    final center=Offset(s.width/2,s.height*.42); final r=math.min(s.width,s.height)*.45;
+    final p=Paint()..style=PaintingStyle.stroke..strokeWidth=1.1..color=const Color(0x4476d8ff);
+    for(var i=0;i<3;i++){c.drawCircle(center,r*(.75+i*.3),p);}
+    p..strokeWidth=2..strokeCap=StrokeCap.round..color=const Color(0xff58ccff);
+    c.drawArc(Rect.fromCircle(center:center,radius:r),-math.pi*.8,math.pi*1.35*t,false,p);
+    for(var i=0;i<3;i++){final a=-math.pi*.8+math.pi*1.35*t+i*2.05;final o=center+Offset(math.cos(a)*r*(.75+i*.3),math.sin(a)*r*(.75+i*.3));c.drawCircle(o,3.5,Paint()..color=const Color(0xff87e3ff));}
+  }
+  @override bool shouldRepaint(covariant StartupOrbit old)=>old.t!=t;
+}
+
+class DailyHero extends StatelessWidget {
+  final int done,total,remaining;final String day,next;
+  const DailyHero({super.key,required this.done,required this.total,required this.remaining,required this.day,required this.next});
+  @override Widget build(BuildContext context){
+    final progress=total==0?0.0:done/total;
+    return Container(clipBehavior:Clip.antiAlias,decoration:BoxDecoration(borderRadius:BorderRadius.circular(30),gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xff073d91),Color(0xff0877d4),Color(0xff0b8cc0)]),boxShadow:const [BoxShadow(color:Color(0x22056bc1),blurRadius:22,offset:Offset(0,10))]),child:Stack(children:[
+      const Positioned(top:-45,right:-55,child:OrbitDecoration()),
+      Padding(padding:const EdgeInsets.all(22),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Row(children:[const Icon(Icons.calendar_today_outlined,size:15,color:Color(0xffbfeaff)),const SizedBox(width:7),Expanded(child:Text(day,style:const TextStyle(color:Color(0xffd9f2ff),fontSize:12,fontWeight:FontWeight.w700)))]),
+        const SizedBox(height:20),
+        Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Daily record',style:TextStyle(color:Color(0xffe0f3ff),fontSize:13,fontWeight:FontWeight.w700)),MotionValue(value:'$done / $total',style:const TextStyle(fontFamily:'Jakarta',color:Colors.white,fontSize:37,fontWeight:FontWeight.w800,letterSpacing:-1.8)),Text(total==0?'No doses scheduled':'Doses logged',style:const TextStyle(color:Colors.white,fontSize:13))])),const SizedBox(width:12),
+        SizedBox(width:90,height:90,child:TweenAnimationBuilder<double>(tween:Tween(end:progress),duration:MotionCore.duration(context,650),curve:Curves.easeOutCubic,builder:(_,v,__)=>Stack(alignment:Alignment.center,children:[CustomPaint(size:const Size(90,90),painter:ProgressOrbit(v)),Text(total==0?'—':'${(v*100).round()}%',style:const TextStyle(color:Colors.white,fontSize:20,fontWeight:FontWeight.w800))]))) ]),
+        const SizedBox(height:22),
+        Container(padding:const EdgeInsets.all(13),decoration:BoxDecoration(color:const Color(0x22ffffff),borderRadius:BorderRadius.circular(18),border:Border.all(color:Colors.white24)),child:Row(children:[const Icon(Icons.schedule_rounded,color:Colors.white,size:22),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(remaining==0?'Schedule overview':'Next unlogged entry',style:const TextStyle(color:Color(0xffdcf1ff),fontSize:11,fontWeight:FontWeight.w600)),Text(next,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800),maxLines:2,overflow:TextOverflow.ellipsis)]))]))
+      ]))
+    ]));
+  }
+}
+class ProgressOrbit extends CustomPainter{
+  final double fraction;const ProgressOrbit(this.fraction);
+  @override void paint(Canvas c,Size s){
+    final center=Offset(s.width/2,s.height/2),radius=s.shortestSide/2-9;
+    final rect=Rect.fromCircle(center:center,radius:radius);
+    final p=Paint()..style=PaintingStyle.stroke..strokeWidth=7..strokeCap=StrokeCap.round..color=Colors.white24;
+    c.drawCircle(center,radius,p);
+    if(fraction>0){p.color=const Color(0xffb0f3ff);c.drawArc(rect,-math.pi/2,2*math.pi*fraction,false,p);}
+    p..strokeWidth=1..color=Colors.white24;c.drawCircle(center,radius-10,p);
+  }
+  @override bool shouldRepaint(covariant ProgressOrbit old)=>old.fraction!=fraction;
+}
+class CareNav extends StatelessWidget {
+  final int selected;final ValueChanged<int> onChange;
+  const CareNav({super.key,required this.selected,required this.onChange});
+  static const labels=['Today','Meds','Safety','Library','More'];
+  static const icons=[Icons.home_outlined,Icons.medication_outlined,Icons.shield_outlined,Icons.menu_book_outlined,Icons.grid_view_rounded];
+  static const active=[Icons.home_rounded,Icons.medication_rounded,Icons.shield_rounded,Icons.menu_book_rounded,Icons.grid_view_rounded];
+  @override Widget build(BuildContext context){
+    final c=Theme.of(context).colorScheme;
+    return SafeArea(top:false,child:Container(padding:const EdgeInsets.fromLTRB(12,8,12,8),decoration:BoxDecoration(color:c.surface,border:Border(top:BorderSide(color:c.outlineVariant)),boxShadow:const [BoxShadow(color:Color(0x11072e55),blurRadius:20,offset:Offset(0,-5))]),child:Row(children:List.generate(5,(i)=>Expanded(child:Semantics(selected:selected==i,button:true,label:labels[i],child:MotionSurface(onTap:()=>onChange(i),child:Padding(padding:const EdgeInsets.symmetric(vertical:6),child:Column(mainAxisSize:MainAxisSize.min,children:[
+      AnimatedContainer(duration:MotionCore.duration(context),curve:Curves.easeOutCubic,width:selected==i?48:38,height:32,decoration:BoxDecoration(borderRadius:BorderRadius.circular(13),color:selected==i?c.primaryContainer:Colors.transparent),child:AnimatedSwitcher(duration:MotionCore.duration(context,170),child:Icon(selected==i?active[i]:icons[i],key:ValueKey(selected==i),color:selected==i?c.primary:c.onSurfaceVariant,size:23))),
+      const SizedBox(height:4),Text(labels[i],maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:11,fontWeight:selected==i?FontWeight.w800:FontWeight.w600,color:selected==i?c.primary:c.onSurfaceVariant))
+    ])))))))));
+  }
+}
+class QuickAction extends StatelessWidget{
+  final String label; final IconData icon; final VoidCallback? onTap;
+  const QuickAction({super.key,required this.label,required this.icon,required this.onTap});
+  @override Widget build(BuildContext context){
+    final c=Theme.of(context).colorScheme;
+    return Card(child:InkWell(borderRadius:BorderRadius.circular(24),onTap:onTap,child:Padding(padding:const EdgeInsets.symmetric(horizontal:7,vertical:15),child:Column(children:[Container(width:43,height:43,decoration:BoxDecoration(color:c.primaryContainer,borderRadius:BorderRadius.circular(15)),child:Icon(icon,color:c.onPrimaryContainer)),const SizedBox(height:8),Text(label,textAlign:TextAlign.center,style:Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight:FontWeight.w800))]))));
+  }
 }

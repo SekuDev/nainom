@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 class MotionCore {
   static Duration duration(BuildContext context, [int ms=240]) =>
@@ -23,7 +24,7 @@ class _MotionPressState extends State<MotionPress> {
 class ContinuumMark extends StatelessWidget {
   final double size;
   const ContinuumMark({super.key,this.size=52});
-  @override Widget build(BuildContext context)=>ClipRRect(borderRadius:BorderRadius.circular(size*.24),child:Image.asset('assets/continuum.jpg',width:size,height:size,fit:BoxFit.cover,semanticLabel:'Nainom Continuum'));
+  @override Widget build(BuildContext context)=>SvgPicture.asset('assets/continuum.svg',width:size,height:size,fit:BoxFit.contain,semanticsLabel:'Nainom Continuum');
 }
 
 class MotionValue extends StatelessWidget{
@@ -35,4 +36,16 @@ class MotionStatus extends StatelessWidget{
   final bool active; final IconData normal,confirmed;
   const MotionStatus({super.key,required this.active,this.normal=Icons.schedule,this.confirmed=Icons.check_circle});
   @override Widget build(BuildContext context)=>AnimatedSwitcher(duration:MotionCore.duration(context,260),transitionBuilder:(child,a)=>ScaleTransition(scale:a,child:child),child:Icon(active?confirmed:normal,key:ValueKey(active),color:active?Theme.of(context).colorScheme.primary:Theme.of(context).colorScheme.onSurfaceVariant));
+}
+
+// Shared press and navigation motion. Text entry remains outside animated wrappers.
+class MotionSurface extends StatefulWidget {
+  final Widget child; final VoidCallback onTap; final BorderRadius radius;
+  const MotionSurface({super.key,required this.child,required this.onTap,this.radius=const BorderRadius.all(Radius.circular(22))});
+  @override State<MotionSurface> createState()=>_MotionSurfaceState();
+}
+class _MotionSurfaceState extends State<MotionSurface> {
+  bool down=false;
+  void press(bool v){if(mounted&&v!=down)setState(()=>down=v);}
+  @override Widget build(BuildContext context)=>AnimatedScale(scale:down&&!MediaQuery.disableAnimationsOf(context)?.975:1,duration:MotionCore.duration(context,125),curve:Curves.easeOut,child:Material(type:MaterialType.transparency,child:InkWell(borderRadius:widget.radius,onTap:widget.onTap,onHighlightChanged:press,child:widget.child)));
 }

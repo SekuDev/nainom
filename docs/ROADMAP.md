@@ -1,4 +1,7 @@
 # Nainom roadmap
+## 1.0 RC — Continuum
+- Original authored SVG artwork, density-specific Android launcher, adaptive icon, dedicated startup during local initialization, bundled Manrope/Jakarta typefaces, new custom daily dashboard, press and navigation motion.
+- Release-mode evaluation APK with development signing. Clinical, security and physical device review remain mandatory.
 ## Magnum Preview 0.7.0
 - 44 named MotionCore effect previews (some approximate, including painter-based demos); real drag/reorder, shared element, bottom sheet, ripple, haptics and navigation indicator demos. Number and status animations integrated into the daily screen. Full production integration and performance/device validation still pending.
 - Exact-label openFDA reader with original DailyMed link, source date, documented sections, explicit missing-section states and prominent boxed warnings when returned.

@@ -14,14 +14,30 @@ import 'core/privacy.dart';
 import 'core/scan.dart';
 import 'core/inventory.dart';
 
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  final prefs=await SharedPreferences.getInstance();
-  String? records;
-  try{records=await RecordStore.load(prefs);}catch(_){records=null;}
-  runApp(Nainom(prefs:prefs,records:records));
+  runApp(const Bootstrap());
 }
-
+class Bootstrap extends StatefulWidget{
+  const Bootstrap({super.key});
+  @override State<Bootstrap> createState()=>_BootstrapState();
+}
+class _BootstrapState extends State<Bootstrap>{
+  SharedPreferences? prefs;String? records;bool failed=false;
+  @override void initState(){super.initState();initialize();}
+  Future<void> initialize()async{
+    try{
+      final p=await SharedPreferences.getInstance();
+      String? raw;
+      try{raw=await RecordStore.load(p);}catch(_){raw=null;}
+      if(mounted)setState((){prefs=p;records=raw;});
+    }catch(_){if(mounted)setState(()=>failed=true);}
+  }
+  @override Widget build(BuildContext context){
+    if(prefs!=null)return Nainom(prefs:prefs!,records:records);
+    return MaterialApp(debugShowCheckedModeBanner:false,theme:Azure.theme(Brightness.light),home:failed?Scaffold(body:SafeArea(child:Center(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisSize:MainAxisSize.min,children:[const Text('Could not initialize local storage. No records were changed.'),FilledButton(onPressed:(){setState(()=>failed=false);initialize();},child:const Text('Retry'))]))))):const StartupScreen());
+  }
+}
 class Nainom extends StatefulWidget {
   final SharedPreferences prefs; final String? records;
   const Nainom({super.key, required this.prefs,this.records});
@@ -31,7 +47,7 @@ class _NainomState extends State<Nainom> {
   bool dark=false,large=false,reduce=false;
   @override void initState(){super.initState();dark=widget.prefs.getBool('dark')??false;large=widget.prefs.getBool('large')??false;reduce=widget.prefs.getBool('reduce')??false;}
   ThemeData theme(Brightness b)=>Azure.theme(b);
-  @override Widget build(BuildContext context)=>MaterialApp(title:'Nainom',debugShowCheckedModeBanner:false,theme:theme(Brightness.light),darkTheme:theme(Brightness.dark),themeMode:dark?ThemeMode.dark:ThemeMode.light,builder:(context,child){final m=MediaQuery.of(context);return MediaQuery(data:m.copyWith(textScaler:large?TextScaler.linear(m.textScaler.scale(1)*1.15):m.textScaler,disableAnimations:reduce||m.disableAnimations),child:child!);},home:BrandSplash(child:Home(prefs:widget.prefs,records:widget.records,dark:dark,large:large,reduce:reduce,onSetting:(key,value)async{await widget.prefs.setBool(key,value);if(!mounted)return;setState((){if(key=='dark')dark=value;if(key=='large')large=value;if(key=='reduce')reduce=value;});})));
+  @override Widget build(BuildContext context)=>MaterialApp(title:'Nainom',debugShowCheckedModeBanner:false,theme:theme(Brightness.light),darkTheme:theme(Brightness.dark),themeMode:dark?ThemeMode.dark:ThemeMode.light,builder:(context,child){final m=MediaQuery.of(context);return MediaQuery(data:m.copyWith(textScaler:large?TextScaler.linear(m.textScaler.scale(1)*1.15):m.textScaler,disableAnimations:reduce||m.disableAnimations),child:child!);},home:Home(prefs:widget.prefs,records:widget.records,dark:dark,large:large,reduce:reduce,onSetting:(key,value)async{await widget.prefs.setBool(key,value);if(!mounted)return;setState((){if(key=='dark')dark=value;if(key=='large')large=value;if(key=='reduce')reduce=value;});}));
 }
 
 class Home extends StatefulWidget {
@@ -61,7 +77,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     finally{if(mounted)setState(()=>saving=false);}
   }
   Widget panel(Widget child)=>Card(child:Padding(padding:const EdgeInsets.all(18),child:child));
-  Widget heading(String t,String s)=>Padding(padding:const EdgeInsets.only(bottom:16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(t,style:Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight:FontWeight.w800)),const SizedBox(height:5),Text(s,style:Theme.of(context).textTheme.bodyMedium)]));
+  Widget heading(String t,String s)=>Padding(padding:const EdgeInsets.only(bottom:2),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(t,style:Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight:FontWeight.w800)),const SizedBox(height:5),Text(s,style:Theme.of(context).textTheme.bodyMedium)]));
   Widget page(List<Widget> children,{required String id})=>ListView(key:PageStorageKey(id),primary:false,padding:const EdgeInsets.fromLTRB(18,12,18,110),children:children.expand((w)=>[w,const SizedBox(height:14)]).toList());
   Future<void> add() async{
     final items=await showModalBottomSheet<List<Medication>>(context:context,isScrollControlled:true,useSafeArea:true,builder:(_)=>const AddMedicine());
@@ -81,18 +97,23 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   Widget today(){
     final list=meds.where((m)=>m.dueOn(selected)).toList()..sort((a,b)=>(a.hour*60+a.minute).compareTo(b.hour*60+b.minute));
     final done=list.where((m)=>taken.contains(m.doseKey(selected))).length;
-    final progress=list.isEmpty?0.0:done/list.length;
-    return page([heading('Nainom mo na ba?','Your health, one day at a time.'),
-      Container(decoration:BoxDecoration(borderRadius:BorderRadius.circular(26),gradient:const LinearGradient(colors:[Azure.deep,Azure.blue,Color(0xff149ed7)],begin:Alignment.topLeft,end:Alignment.bottomRight)),padding:const EdgeInsets.all(20),child:Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('DAILY RECORD',style:TextStyle(color:Color(0xffdbeafe),letterSpacing:1.5)),MotionValue(value:'$done of ${list.length}',style:const TextStyle(color:Colors.white,fontSize:32,fontWeight:FontWeight.w800)),const Text('Scheduled doses logged',style:TextStyle(color:Colors.white))])),SizedBox(width:76,height:76,child:TweenAnimationBuilder<double>(tween:Tween(end:progress),duration:MotionCore.duration(context,450),builder:(_,v,__)=>Stack(alignment:Alignment.center,children:[SizedBox.expand(child:CircularProgressIndicator(value:v,strokeWidth:7,backgroundColor:Colors.white24,color:const Color(0xff93c5fd))),Text('${(v*100).round()}%',style:const TextStyle(color:Colors.white,fontWeight:FontWeight.bold))]))) ])),
+    final unlogged=list.where((m)=>!taken.contains(m.doseKey(selected))).toList();
+    final next=unlogged.isEmpty?(list.isEmpty?'No entries for this date':'All scheduled entries logged'):'${unlogged.first.name} · ${TimeOfDay(hour:unlogged.first.hour,minute:unlogged.first.minute).format(context)}';
+    return page([heading('Nainom mo na ba?','One day at a time, with care.'),
+      DailyHero(done:done,total:list.length,remaining:unlogged.length,day:MaterialLocalizations.of(context).formatFullDate(selected),next:next),
+      Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Expanded(child:QuickAction(label:'Add medicine',icon:Icons.add_rounded,onTap:saving||storageError?null:add)),
+        const SizedBox(width:8),Expanded(child:QuickAction(label:'Safety review',icon:Icons.shield_outlined,onTap:()=>setState(()=>tab=2))),
+        const SizedBox(width:8),Expanded(child:QuickAction(label:'Reminders',icon:Icons.notifications_outlined,onTap:()=>openTool('Reminders',TimeDiagnostics(meds:meds))))
+      ]),
       DateStrip(selected:selected,onChange:(d)=>setState(()=>selected=d)),
-      ToolTile(icon:Icons.shield_outlined,title:'Safety center',subtitle:'Review your recorded medicines',onTap:()=>setState(()=>tab=2)),
       const Text('Medication schedule',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold)),
-      if(list.isEmpty)EmptyPanel(icon:Icons.event_available_rounded,title:'Your day is clear',subtitle:'No medication schedule for this date. Add a test medicine to get started.',action:'Add medicine',onAction:saving||storageError?null:add),
+      if(list.isEmpty)EmptyPanel(icon:Icons.event_available_rounded,title:'No scheduled entries',subtitle:'Create a fictional schedule to explore your daily routine.',action:'Add medicine',onAction:saving||storageError?null:add),
       ...list.map((m){final isTaken=taken.contains(m.doseKey(selected));return panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[ListTile(contentPadding:EdgeInsets.zero,leading:Container(width:48,height:48,decoration:BoxDecoration(color:Theme.of(context).colorScheme.primaryContainer,borderRadius:BorderRadius.circular(15)),child:Icon(Icons.medication_outlined,color:Theme.of(context).colorScheme.onPrimaryContainer)),title:Text(m.name,style:const TextStyle(fontWeight:FontWeight.w700)),subtitle:Text('${TimeOfDay(hour:m.hour,minute:m.minute).format(context)} • ${m.instruction}'),trailing:MotionStatus(active:isTaken)),OutlinedButton.icon(onPressed:saving||storageError?null:()=>toggle(m),icon:Icon(isTaken?Icons.undo:Icons.check),label:Text(isTaken?'Undo record':'Record dose taken'))]));}),
       ToolTile(icon:Icons.insights_rounded,title:'Your weekly overview',subtitle:'See logged doses and schedules',onTap:()=>openTool('Insights',WeekInsights(meds:meds,taken:taken,today:DateTime.now()))),],id:'today');
   }
   Widget cabinet()=>page([const SectionHero(eyebrow:'MEDICINE CABINET',title:'Care, organized.',subtitle:'Keep your recorded medicines, dates and instructions together.',icon:Icons.medication_outlined),ToolTile(icon:Icons.qr_code_scanner,title:'Package scanner',subtitle:'Read barcodes and QR codes',onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const ScanPage()))),ToolTile(icon:Icons.inventory_2_outlined,title:'Medicine inventory',subtitle:'Manage supply and refill notes',onTap:()=>openTool('Inventory',InventoryPage(prefs:widget.prefs))),if(meds.isEmpty)EmptyPanel(icon:Icons.medication_outlined,title:'Your cabinet is empty',subtitle:'Create a fictional medication profile to begin.',action:'Add medicine',onAction:saving||storageError?null:add), ...meds.map((m)=>panel(ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.medication),onTap:saving||storageError?null:()=>edit(m),title:Text(m.name),subtitle:Text([m.ingredient.isEmpty?'Ingredient not entered':m.ingredient,m.strength,m.form,m.instruction,if(m.startDate.isNotEmpty)'Starts ${m.startDate}',if(m.endDate.isNotEmpty)'Ends ${m.endDate}'].where((v)=>v.isNotEmpty).join(' • ')),isThreeLine:true,trailing:IconButton(tooltip:'Remove medication',icon:const Icon(Icons.delete_outline),onPressed:saving||storageError?null:()async{final yes=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('Remove schedule?'),content:const Text('This removes the schedule from the app, not your prescribed treatment.'),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancel')),TextButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Remove'))]));if(yes==true&&mounted)await save(meds.where((x)=>x.id!=m.id).toList(),{...taken});}))))],id:'cabinet');
-  Widget safety(){final matches=matchingIngredients(meds.where((m)=>m.activeOn(DateTime.now())).toList());return page([const SectionHero(eyebrow:'SAFETY CENTER',title:'Know before you act.',subtitle:'Review recorded ingredients and bring questions to your pharmacist.',icon:Icons.shield_outlined),ToolTile(icon:Icons.compare_arrows_rounded,title:'Compare medicines',subtitle:'Check entered ingredient text',onTap:()=>openTool('Compare medicines',const GuestCompare())),panel(const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(Icons.info_outline,size:30),SizedBox(height:10),Text('Clinical interactions are not assessed',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),Text('This prototype only compares exact user-entered ingredient names. It cannot establish compatibility or detect all duplicates. Ask a pharmacist or doctor about your medication list.')])),...matches.map((pair)=>panel(ListTile(leading:const Icon(Icons.warning_amber_rounded),title:const Text('Matching ingredient text'),subtitle:Text('${pair[0].name} + ${pair[1].name}: ${pair[0].ingredient}. Ask a pharmacist to review; do not change treatment yourself.')))),if(matches.isEmpty)panel(const Text('No exact text matches. This does not mean the medicines are safe together.'))],id:'safety');}
+  Widget safety(){final matches=matchingIngredients(meds.where((m)=>m.activeOn(DateTime.now())).toList());return page([const SectionHero(eyebrow:'SAFETY CENTER',title:'Know before you act.',subtitle:'Review recorded ingredients and bring questions to your pharmacist.',icon:Icons.shield_outlined),ToolTile(icon:Icons.compare_arrows_rounded,title:'Compare ingredient names',subtitle:'Text matches only, not clinical interactions',onTap:()=>openTool('Compare medicines',const GuestCompare())),panel(const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(Icons.info_outline,size:30),SizedBox(height:10),Text('Clinical interactions are not assessed',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),Text('This prototype only compares exact user-entered ingredient names. It cannot establish compatibility or detect all duplicates. Ask a pharmacist or doctor about your medication list.')])),...matches.map((pair)=>panel(ListTile(leading:const Icon(Icons.warning_amber_rounded),title:const Text('Possible duplicate ingredient'),subtitle:Text('${pair[0].name} + ${pair[1].name}: ${pair[0].ingredient}. Ask a pharmacist to review; do not change treatment yourself.')))),if(matches.isEmpty)panel(const Text('No exact text matches. This does not mean the medicines are safe together.'))],id:'safety');}
   Widget library()=>page([const SectionHero(eyebrow:'MEDICINE LIBRARY',title:'Understand your medicine.',subtitle:'Find official product labeling and trusted reference sources.',icon:Icons.menu_book_outlined),const KnowledgeSearch(),panel(const Text('Live label search is available. A complete, locally validated medication encyclopedia is not yet integrated.')),for(final ref in [('DailyMed','https://dailymed.nlm.nih.gov/'),('MedlinePlus','https://medlineplus.gov/druginformation.html'),('Philippine FDA','https://verification.fda.gov.ph/')])panel(ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.menu_book_outlined),title:Text(ref.$1),trailing:const Icon(Icons.open_in_new),onTap:()async{try{if(!await launchUrl(Uri.parse(ref.$2),mode:LaunchMode.externalApplication))throw StateError('Link unavailable');}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Could not open reference.')));}}))],id:'library');
   void openTool(String title,Widget child)=>Navigator.of(context).push(MaterialPageRoute(builder:(context)=>Scaffold(appBar:AppBar(title:Text(title)),body:SafeArea(child:ListView(padding:const EdgeInsets.all(18),children:[child])))));
   Widget settings()=>page([const SectionHero(eyebrow:'YOUR SPACE',title:'Make it yours.',subtitle:'Personal tools, accessibility and app preferences.',icon:Icons.tune_rounded),
@@ -104,9 +125,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     ToolTile(icon:Icons.school_outlined,title:'Help and tutorials',subtitle:'Learn how the tools work',onTap:()=>openTool('GuideCore',const GuidePanel())),
     ToolTile(icon:Icons.auto_awesome_outlined,title:'MotionCore lab',subtitle:'Explore visual interactions',onTap:()=>openTool('MotionCore',const MotionLab())),
     panel(Column(children:[Text('Appearance',style:Theme.of(context).textTheme.titleLarge),SwitchListTile(title:const Text('Dark mode'),value:widget.dark,onChanged:(v)=>widget.onSetting('dark',v)),SwitchListTile(title:const Text('Larger text'),value:widget.large,onChanged:(v)=>widget.onSetting('large',v)),SwitchListTile(title:const Text('Reduce motion'),value:widget.reduce,onChanged:(v)=>widget.onSetting('reduce',v))])),
-    panel(const Text('About Nainom • 0.7.0\nExperimental prototype. Fictional data only. Secure-storage integration is experimental; reminder metadata remains local outside it. Clinical screening is unavailable and reminders may be delayed or fail.'))
+    panel(const Text('About Nainom • 1.0 RC\nRelease candidate for personal evaluation. Fictional data only. Secure-storage integration is experimental; reminder metadata remains local outside it. Clinical screening is unavailable and reminders may be delayed or fail.'))
   ],id:'settings');
-  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(toolbarHeight:76,title:const BrandHeader(),actions:[IconButton(tooltip:'Settings',onPressed:()=>setState(()=>tab=4),icon:const Icon(Icons.settings_outlined))]),body:Column(children:[if(storageError)const MaterialBanner(content:Text('Storage error. Records may be incomplete; changes are disabled.'),actions:[SizedBox.shrink()]),Padding(padding:const EdgeInsets.fromLTRB(18,0,18,6),child:Row(children:[Icon(Icons.info_outline,size:16,color:Theme.of(context).colorScheme.primary),const SizedBox(width:6),const Expanded(child:Text('Test build • Fictional data only • Reminders unverified',style:TextStyle(fontSize:11)))])),Expanded(child:IndexedStack(index:tab,children:[for(final entry in [today(),cabinet(),safety(),library(),settings()].asMap().entries)TickerMode(enabled:tab==entry.key,child:entry.value)]))]),floatingActionButton:tab<2?FloatingActionButton.extended(onPressed:saving||storageError?null:add,icon:const Icon(Icons.add),label:const Text('Add medicine')):null,bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(i)=>setState(()=>tab=i),destinations:const [NavigationDestination(icon:Icon(Icons.home_outlined),label:'Today'),NavigationDestination(icon:Icon(Icons.medication_outlined),label:'Meds'),NavigationDestination(icon:Icon(Icons.shield_outlined),label:'Safety'),NavigationDestination(icon:Icon(Icons.menu_book_outlined),label:'Library'),NavigationDestination(icon:Icon(Icons.settings_outlined),label:'More')]));
+  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(toolbarHeight:76,title:const BrandHeader(),actions:[IconButton(tooltip:'Settings',onPressed:()=>setState(()=>tab=4),icon:const Icon(Icons.settings_outlined))]),body:Column(children:[if(storageError)const MaterialBanner(content:Text('Storage error. Records may be incomplete; changes are disabled.'),actions:[SizedBox.shrink()]),Padding(padding:const EdgeInsets.fromLTRB(18,0,18,6),child:Row(children:[Icon(Icons.info_outline,size:16,color:Theme.of(context).colorScheme.primary),const SizedBox(width:6),const Expanded(child:Text('Evaluation edition · Fictional data only',style:TextStyle(fontSize:11)))])),Expanded(child:IndexedStack(index:tab,children:[for(final entry in [today(),cabinet(),safety(),library(),settings()].asMap().entries)TickerMode(enabled:tab==entry.key,child:entry.value)]))]),floatingActionButton:tab==1?FloatingActionButton.extended(onPressed:saving||storageError?null:add,icon:const Icon(Icons.add),label:const Text('Add medicine')):null,bottomNavigationBar:CareNav(selected:tab,onChange:(i)=>setState(()=>tab=i)));
 }
 
 class AddMedicine extends StatefulWidget {
