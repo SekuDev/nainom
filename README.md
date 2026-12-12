@@ -61,3 +61,6 @@ Local sample-document vault: JPEG, PNG and PDF copies encrypted at rest using An
 Portable encrypted sample-schedule transfer: Android 8+, PBKDF2-HMAC-SHA256 (600,000 rounds), random salt/nonce, authenticated AES-GCM format, explicit file picker and passphrase. Restore preview validates schedule data and allows restore only into an empty personal cabinet with personal reminders disabled. No full-device backup or clinical/security certification.
 
 Optional Android credential app lock with a privacy overlay, disabled by default; uses system credential confirmation and does not create a custom PIN database. Shared-element medicine detail transition with original illustration; spring-simulated gel navigation that retains velocity across rapid selections. Screen lock and rendering require device tests.
+
+## 1.9 Prism
+Persistent appearance studio with 10 original palettes, five surface materials, five motion profiles and four atmospheres (1,000 combinations, not 1,000 separate features). Shared theme and glass surfaces, physics press depth and startup replay. Inactive main tabs mount only on first visit. Signature defaults and reduced-motion override retained.

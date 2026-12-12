@@ -5,21 +5,23 @@ import 'motion.dart';
 import 'experience.dart';
 import 'glass.dart';
 import 'fluid_field.dart';
+import 'style.dart';
 
 class Azure {
   static const blue=Color(0xff1a63d8), deep=Color(0xff0b3f9e), sky=Color(0xff39bdf5), navy=Color(0xff081a32);
-  static ThemeData theme(Brightness brightness){
+  static ThemeData theme(Brightness brightness,{CareStyle style=const CareStyle()}){
     final dark=brightness==Brightness.dark;
-    final scheme=ColorScheme.fromSeed(seedColor:blue,brightness:brightness).copyWith(primary:dark?const Color(0xff83c9ff):deep,secondary:dark?sky:blue,surface:dark?const Color(0xff12243c):Colors.white,onSurface:dark?const Color(0xffedf6ff):navy,primaryContainer:dark?const Color(0xff12365b):const Color(0xffe2f1ff),onPrimaryContainer:dark?Colors.white:deep,outline:dark?const Color(0xff38516f):const Color(0xffc6d9eb),outlineVariant:dark?const Color(0xff243b54):const Color(0xffe2ecf5));
+    final palette=style.colors;
+    final scheme=ColorScheme.fromSeed(seedColor:palette.mid,brightness:brightness).copyWith(primary:dark?palette.light:palette.deep,onPrimary:dark?navy:Colors.white,secondary:dark?palette.light:palette.mid,surface:dark?const Color(0xff12243c):Colors.white,onSurface:dark?const Color(0xffedf6ff):navy,primaryContainer:dark?Color.lerp(navy,palette.mid,.42)!:Color.lerp(Colors.white,palette.light,.47)!,onPrimaryContainer:dark?Colors.white:palette.deep,outline:dark?const Color(0xff38516f):const Color(0xffc6d9eb),outlineVariant:dark?const Color(0xff243b54):const Color(0xffe2ecf5));
     final base=ThemeData(useMaterial3:true,fontFamily:'Atkinson',brightness:brightness,colorScheme:scheme,scaffoldBackgroundColor:dark?const Color(0xff071525):const Color(0xfff3f6fa));
     return base.copyWith(
       textTheme:base.textTheme.copyWith(displaySmall:base.textTheme.displaySmall?.copyWith(fontFamily:'Jakarta',fontWeight:FontWeight.w800,letterSpacing:-1.5),headlineMedium:base.textTheme.headlineMedium?.copyWith(fontFamily:'Jakarta',fontWeight:FontWeight.w800,letterSpacing:-1.1),headlineSmall:base.textTheme.headlineSmall?.copyWith(fontFamily:'Jakarta',fontWeight:FontWeight.w700,letterSpacing:-.6),titleLarge:base.textTheme.titleLarge?.copyWith(fontFamily:'Jakarta',fontWeight:FontWeight.w700,letterSpacing:-.5),titleMedium:base.textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800),bodyMedium:base.textTheme.bodyMedium?.copyWith(height:1.5,fontWeight:FontWeight.w500),labelLarge:base.textTheme.labelLarge?.copyWith(fontWeight:FontWeight.w700)),
-      cardTheme:CardThemeData(color:scheme.surface,elevation:1,shadowColor:const Color(0x220f1b2d),margin:EdgeInsets.zero,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(24),side:BorderSide(color:scheme.outlineVariant))),
+      cardTheme:CardThemeData(color:scheme.surface,elevation:1,shadowColor:const Color(0x220f1b2d),margin:EdgeInsets.zero,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(style.surfaceRadius),side:BorderSide(color:scheme.outlineVariant))),
       appBarTheme:AppBarTheme(backgroundColor:base.scaffoldBackgroundColor,surfaceTintColor:Colors.transparent,elevation:0,scrolledUnderElevation:0),
       navigationBarTheme:NavigationBarThemeData(backgroundColor:scheme.surface,indicatorColor:scheme.primaryContainer,elevation:0,height:72,labelTextStyle:WidgetStatePropertyAll(base.textTheme.labelSmall?.copyWith(fontWeight:FontWeight.w700))),
       filledButtonTheme:FilledButtonThemeData(style:FilledButton.styleFrom(minimumSize:const Size(48,48),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(16)))),
       outlinedButtonTheme:OutlinedButtonThemeData(style:OutlinedButton.styleFrom(minimumSize:const Size(48,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14)))),
-      floatingActionButtonTheme:FloatingActionButtonThemeData(backgroundColor:deep,foregroundColor:Colors.white,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(20)),elevation:3),
+      floatingActionButtonTheme:FloatingActionButtonThemeData(backgroundColor:palette.deep,foregroundColor:Colors.white,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(20)),elevation:3),
       inputDecorationTheme:InputDecorationTheme(filled:true,fillColor:scheme.surface,border:OutlineInputBorder(borderRadius:BorderRadius.circular(15)),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(15),borderSide:BorderSide(color:scheme.outline)),contentPadding:const EdgeInsets.all(16)),
       bottomSheetTheme:BottomSheetThemeData(backgroundColor:scheme.surface,shape:const RoundedRectangleBorder(borderRadius:BorderRadius.vertical(top:Radius.circular(30))),showDragHandle:true),
     );
@@ -33,7 +35,7 @@ class BrandHeader extends StatelessWidget {
 class SectionHero extends StatelessWidget {
   final String eyebrow,title,subtitle; final IconData icon;
   const SectionHero({super.key,required this.eyebrow,required this.title,required this.subtitle,required this.icon});
-  @override Widget build(BuildContext context)=>Container(clipBehavior:Clip.antiAlias,decoration:BoxDecoration(borderRadius:BorderRadius.circular(26),gradient:const LinearGradient(colors:[Azure.deep,Azure.blue,Color(0xff128dc9)],begin:Alignment.topLeft,end:Alignment.bottomRight)),child:Stack(children:[const Positioned.fill(child:FluidField()),const Positioned(right:-22,top:-44,child:OrbitDecoration()),Padding(padding:const EdgeInsets.all(22),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(children:[Icon(icon,color:Colors.white,size:20),const SizedBox(width:8),Expanded(child:CareText(eyebrow,style:const TextStyle(color:Color(0xffd5efff),fontSize:12,fontWeight:FontWeight.w700,letterSpacing:1.6)))]),const SizedBox(height:14),CareText(title,style:const TextStyle(color:Colors.white,fontSize:27,fontWeight:FontWeight.w800,height:1.12,letterSpacing:-.7)),const SizedBox(height:9),CareText(subtitle,style:const TextStyle(color:Color(0xffedf8ff),height:1.35))]))]));
+  @override Widget build(BuildContext context)=>Container(clipBehavior:Clip.antiAlias,decoration:BoxDecoration(borderRadius:BorderRadius.circular(26),gradient:LinearGradient(colors:[StyleScope.of(context).colors.deep,StyleScope.of(context).colors.mid],begin:Alignment.topLeft,end:Alignment.bottomRight)),child:Stack(children:[const Positioned.fill(child:FluidField()),const Positioned(right:-22,top:-44,child:OrbitDecoration()),Padding(padding:const EdgeInsets.all(22),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(children:[Icon(icon,color:Colors.white,size:20),const SizedBox(width:8),Expanded(child:CareText(eyebrow,style:const TextStyle(color:Color(0xffd5efff),fontSize:12,fontWeight:FontWeight.w700,letterSpacing:1.6)))]),const SizedBox(height:14),CareText(title,style:const TextStyle(color:Colors.white,fontSize:27,fontWeight:FontWeight.w800,height:1.12,letterSpacing:-.7)),const SizedBox(height:9),CareText(subtitle,style:const TextStyle(color:Color(0xffedf8ff),height:1.35))]))]));
 }
 class OrbitDecoration extends StatelessWidget {
   const OrbitDecoration({super.key});
@@ -147,7 +149,7 @@ class CareNav extends StatelessWidget {
       Positioned.fill(child:GelIndicator(slot:selected+(hasAdd&&selected>=2?1:0),count:hasAdd?6:5)),
       Row(children:[nav(0),nav(1),
       if(hasAdd)Expanded(child:Semantics(button:true,label:'Add medicine',child:MotionSurface(onTap:onAdd!,child:Padding(padding:const EdgeInsets.symmetric(horizontal:3),child:Column(mainAxisSize:MainAxisSize.min,children:[
-        Container(width:42,height:42,decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xff61c4ff),Color(0xff1559c9),Color(0xff073b95)],begin:Alignment.topLeft,end:Alignment.bottomRight),borderRadius:BorderRadius.circular(16),border:Border.all(color:Colors.white54),boxShadow:const [BoxShadow(color:Color(0x551559c9),blurRadius:10,offset:Offset(0,3))]),child:const Icon(Icons.add_rounded,color:Colors.white,size:28)),const SizedBox(height:2),const CareText('Add',style:TextStyle(fontSize:10,fontWeight:FontWeight.bold))
+        Container(width:42,height:42,decoration:BoxDecoration(gradient:LinearGradient(colors:[StyleScope.of(context).colors.mid,StyleScope.of(context).colors.deep],begin:Alignment.topLeft,end:Alignment.bottomRight),borderRadius:BorderRadius.circular(16),border:Border.all(color:Colors.white54),boxShadow:const [BoxShadow(color:Color(0x551559c9),blurRadius:10,offset:Offset(0,3))]),child:const Icon(Icons.add_rounded,color:Colors.white,size:28)),const SizedBox(height:2),const CareText('Add',style:TextStyle(fontSize:10,fontWeight:FontWeight.bold))
       ]))))),nav(2),nav(3),nav(4)])
     ]))));
   }
@@ -157,6 +159,6 @@ class QuickAction extends StatelessWidget{
   const QuickAction({super.key,required this.label,required this.icon,required this.onTap});
   @override Widget build(BuildContext context){
     final c=Theme.of(context).colorScheme;
-    return Entrance(child:Card(child:InkWell(borderRadius:BorderRadius.circular(24),onTap:onTap,child:Padding(padding:const EdgeInsets.symmetric(horizontal:7,vertical:15),child:Column(children:[Container(width:43,height:43,decoration:BoxDecoration(color:c.primaryContainer,borderRadius:BorderRadius.circular(15)),child:Icon(icon,color:c.onPrimaryContainer)),const SizedBox(height:8),CareText(label,textAlign:TextAlign.center,style:Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight:FontWeight.w800))])))));
+    return Entrance(child:GlassPanel(child:InkWell(borderRadius:BorderRadius.circular(24),onTap:onTap,child:Padding(padding:const EdgeInsets.symmetric(horizontal:7,vertical:15),child:Column(children:[Container(width:43,height:43,decoration:BoxDecoration(color:c.primaryContainer,borderRadius:BorderRadius.circular(15)),child:Icon(icon,color:c.onPrimaryContainer)),const SizedBox(height:8),CareText(label,textAlign:TextAlign.center,style:Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight:FontWeight.w800))])))));
   }
 }

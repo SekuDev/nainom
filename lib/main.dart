@@ -31,6 +31,8 @@ import 'core/document_vault.dart';
 import 'core/transfer.dart';
 import 'core/device_lock.dart';
 import 'core/medicine_detail.dart';
+import 'core/style.dart';
+import 'core/appearance.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -68,10 +70,13 @@ class Nainom extends StatefulWidget {
   @override State<Nainom> createState()=>_NainomState();
 }
 class _NainomState extends State<Nainom> {
-  bool dark=false,large=false,reduce=false,filipino=false,softMotion=false;
-  @override void initState(){super.initState();dark=widget.prefs.getBool('dark')??false;large=widget.prefs.getBool('large')??false;reduce=widget.prefs.getBool('reduce')??false;filipino=widget.prefs.getBool('filipino')??false;softMotion=widget.prefs.getBool('softMotion')??false;}
-  ThemeData theme(Brightness b)=>Azure.theme(b);
-  @override Widget build(BuildContext context)=>MaterialApp(title:'Nainom',debugShowCheckedModeBanner:false,theme:theme(Brightness.light),darkTheme:theme(Brightness.dark),themeMode:dark?ThemeMode.dark:ThemeMode.light,builder:(context,child){final m=MediaQuery.of(context);return MotionIntensity(factor:softMotion ? 0.5 : 1.0,child:CareLanguage(filipino:filipino,child:MediaQuery(data:m.copyWith(textScaler:large?TextScaler.linear(m.textScaler.scale(1)*1.15):m.textScaler,disableAnimations:reduce||m.disableAnimations),child:DeviceLock(prefs:widget.prefs,child:child!))));},home:Home(prefs:widget.prefs,records:widget.records,dark:dark,large:large,reduce:reduce,onSetting:(key,value)async{await widget.prefs.setBool(key,value);if(!mounted)return;setState((){if(key=='dark')dark=value;if(key=='large')large=value;if(key=='reduce')reduce=value;if(key=='filipino')filipino=value;if(key=='softMotion')softMotion=value;});}));
+  bool dark=false,large=false,reduce=false,filipino=false,softMotion=false,haptics=true;
+  CareStyle style=const CareStyle();
+  @override void initState(){super.initState();dark=widget.prefs.getBool('dark')??false;large=widget.prefs.getBool('large')??false;reduce=widget.prefs.getBool('reduce')??false;filipino=widget.prefs.getBool('filipino')??false;softMotion=widget.prefs.getBool('softMotion')??false;style=CareStyle.fromId(widget.prefs.getInt('care_style_v1')??0);haptics=widget.prefs.getBool('care_haptics_v1')??true;}
+  ThemeData theme(Brightness b)=>Azure.theme(b,style:style);
+  void updateStyle(CareStyle next){setState(()=>style=next);widget.prefs.setInt('care_style_v1',next.id);}
+  void updateHaptics(bool value){setState(()=>haptics=value);widget.prefs.setBool('care_haptics_v1',value);}
+  @override Widget build(BuildContext context)=>MaterialApp(title:'Nainom',debugShowCheckedModeBanner:false,theme:theme(Brightness.light),darkTheme:theme(Brightness.dark),themeMode:dark?ThemeMode.dark:ThemeMode.light,builder:(context,child){final m=MediaQuery.of(context);return StyleScope(style:style,haptics:haptics,onStyle:updateStyle,onHaptics:updateHaptics,child:MotionIntensity(factor:style.durationFactor*(softMotion ? 0.5 : 1.0),child:CareLanguage(filipino:filipino,child:MediaQuery(data:m.copyWith(textScaler:large?TextScaler.linear(m.textScaler.scale(1)*1.15):m.textScaler,disableAnimations:reduce||m.disableAnimations),child:DeviceLock(prefs:widget.prefs,child:child!)))));},home:Home(prefs:widget.prefs,records:widget.records,dark:dark,large:large,reduce:reduce,onSetting:(key,value)async{await widget.prefs.setBool(key,value);if(!mounted)return;setState((){if(key=='dark')dark=value;if(key=='large')large=value;if(key=='reduce')reduce=value;if(key=='filipino')filipino=value;if(key=='softMotion')softMotion=value;});}));
 }
 
 class Home extends StatefulWidget {
@@ -82,7 +87,7 @@ class Home extends StatefulWidget {
   @override State<Home> createState()=>_HomeState();
 }
 class _HomeState extends State<Home> with WidgetsBindingObserver {
-  int tab=0;String cabinetFilter='all',cabinetQuery='';bool simple=false;
+  int tab=0;final visitedTabs=<int>{0};String cabinetFilter='all',cabinetQuery='';bool simple=false;
   DateTime selected=DateTime.now();
   List<Medication> meds=[];
   Set<String> taken={};
@@ -185,6 +190,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       AppDestination('Reminders','Notification settings','alarm permission',Icons.notifications_outlined,()=>openTool('Reminders',TimeDiagnostics(meds:meds))),
       AppDestination('Motion performance','Measure a rendering sample','fps speed benchmark',Icons.speed,()=>openTool('Motion performance',const PerformanceCheck())),
       AppDestination('MotionCore lab','44 interactive motion previews','animation effects',Icons.auto_awesome_outlined,()=>openTool('MotionCore',const MotionGallery())),
+      AppDestination('Appearance studio','Personalize color, glass and motion','theme palette design startup',Icons.palette_outlined,()=>openTool('Appearance studio',const AppearanceStudio())),
       AppDestination('Settings','Appearance and accessibility','dark language motion',Icons.settings_outlined,()=>setState(()=>tab=4))
     ];
     final item=await showModalBottomSheet<AppDestination>(context:context,isScrollControlled:true,useSafeArea:true,builder:(_)=>CommandCenter(destinations:items));
@@ -206,10 +212,11 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     ToolTile(icon:Icons.folder_outlined,title:'Document vault',subtitle:'Import and preview sample PDFs and images',onTap:()=>openTool('Document vault',const DocumentVaultPage())),
     ToolTile(icon:Icons.speed,title:'Motion performance',subtitle:'Measure rendering on this device',onTap:()=>openTool('Motion performance',const PerformanceCheck())),
     ToolTile(icon:Icons.auto_awesome_outlined,title:'MotionCore lab',subtitle:'Explore visual interactions',onTap:()=>openTool('MotionCore',const MotionGallery())),
+    ToolTile(icon:Icons.palette_outlined,title:'Appearance studio',subtitle:'Personalize color, glass and motion',onTap:()=>openTool('Appearance studio',const AppearanceStudio())),
     panel(Column(children:[CareText('Appearance',style:Theme.of(context).textTheme.titleLarge),SwitchListTile(title:const CareText('Dark mode'),value:widget.dark,onChanged:(v)=>widget.onSetting('dark',v)),SwitchListTile(title:const CareText('Larger text'),value:widget.large,onChanged:(v)=>widget.onSetting('large',v)),SwitchListTile(title:const CareText('Reduce motion'),value:widget.reduce,onChanged:(v)=>widget.onSetting('reduce',v)),SwitchListTile(title:const CareText('Faster transitions'),subtitle:const CareText('Use shorter animations throughout the app.'),value:MotionIntensity.of(context)<1,onChanged:(v)=>widget.onSetting('softMotion',v)),SwitchListTile(title:const CareText('Filipino interface'),subtitle:const Text('Navigation and common controls. Official medical text stays in its source language.'),value:CareLanguage.enabled(context),onChanged:(v)=>widget.onSetting('filipino',v))])),
-    panel(const Text('About Nainom • 1.8\nUse sample records. Privacy and reminder reliability are not independently verified. Interaction checks cover selected ingredient pairs only; other combinations remain unassessed.'))
+    panel(const Text('About Nainom • 1.9\nUse sample records. Privacy and reminder reliability are not independently verified. Interaction checks cover selected ingredient pairs only; other combinations remain unassessed.'))
   ],id:'settings');
-  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(toolbarHeight:65,backgroundColor:const Color(0xff0b3f9e),foregroundColor:Colors.white,flexibleSpace:const DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(colors:[Color(0xff1a63d8),Color(0xff0b3f9e)]))),title:const BrandHeader(onBlue:true),actions:[IconButton(tooltip:'Find tools',onPressed:openCommands,icon:const Icon(Icons.search_rounded)),IconButton(tooltip:'Family profiles',onPressed:openFamily,icon:const Icon(Icons.groups_outlined)),IconButton(tooltip:'Settings',onPressed:()=>setState(()=>tab=4),icon:const Icon(Icons.settings_outlined))]),extendBody:true,body:GlassBackdrop(child:Column(children:[if(storageError)const MaterialBanner(content:Text('Storage error. Records may be incomplete; changes are disabled.'),actions:[SizedBox.shrink()]),if(tab==0)Padding(padding:const EdgeInsets.fromLTRB(18,9,18,0),child:Row(children:[ChoiceChip(avatar:const Icon(Icons.person_outline,size:18),label:const Text('My schedule'),selected:true,onSelected:(_){ }),const SizedBox(width:8),ActionChip(avatar:const Icon(Icons.groups_outlined,size:18),label:const CareText('Family profiles'),onPressed:openFamily),const Spacer(),IconButton(tooltip:simple?'Exit simple mode':'Simple mode',onPressed:()=>setState(()=>simple=!simple),icon:Icon(simple?Icons.view_agenda:Icons.accessibility_new))])),Expanded(child:IndexedStack(index:tab,children:[for(final entry in [today(),cabinet(),safety(),library(),settings()].asMap().entries)TickerMode(enabled:tab==entry.key,child:ActivePageMotion(active:tab==entry.key,child:entry.value))]))])),floatingActionButton:tab==1?QuickMenu(canAdd:!saving&&!storageError,add:add,scan:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const ScanPage())),inventory:()=>openTool('Inventory',InventoryPage(prefs:widget.prefs))):null,bottomNavigationBar:CareNav(selected:tab,onChange:(i)=>setState(()=>tab=i),onAdd:saving||storageError?null:add));
+  @override Widget build(BuildContext context){visitedTabs.add(tab);final palette=StyleScope.of(context).colors;return Scaffold(appBar:AppBar(toolbarHeight:65,backgroundColor:palette.deep,foregroundColor:Colors.white,flexibleSpace:DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(colors:[palette.mid,palette.deep]))),title:const BrandHeader(onBlue:true),actions:[IconButton(tooltip:'Find tools',onPressed:openCommands,icon:const Icon(Icons.search_rounded)),IconButton(tooltip:'Family profiles',onPressed:openFamily,icon:const Icon(Icons.groups_outlined)),IconButton(tooltip:'Settings',onPressed:()=>setState(()=>tab=4),icon:const Icon(Icons.settings_outlined))]),extendBody:true,body:GlassBackdrop(child:Column(children:[if(storageError)const MaterialBanner(content:Text('Storage error. Records may be incomplete; changes are disabled.'),actions:[SizedBox.shrink()]),if(tab==0)Padding(padding:const EdgeInsets.fromLTRB(18,9,18,0),child:Row(children:[ChoiceChip(avatar:const Icon(Icons.person_outline,size:18),label:const Text('My schedule'),selected:true,onSelected:(_){ }),const SizedBox(width:8),ActionChip(avatar:const Icon(Icons.groups_outlined,size:18),label:const CareText('Family profiles'),onPressed:openFamily),const Spacer(),IconButton(tooltip:simple?'Exit simple mode':'Simple mode',onPressed:()=>setState(()=>simple=!simple),icon:Icon(simple?Icons.view_agenda:Icons.accessibility_new))])),Expanded(child:IndexedStack(index:tab,children:[for(var index=0;index<5;index++)TickerMode(enabled:tab==index,child:visitedTabs.contains(index)?ActivePageMotion(active:tab==index,child:[today,cabinet,safety,library,settings][index]()):const SizedBox.shrink())]))])),floatingActionButton:tab==1?QuickMenu(canAdd:!saving&&!storageError,add:add,scan:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const ScanPage())),inventory:()=>openTool('Inventory',InventoryPage(prefs:widget.prefs))):null,bottomNavigationBar:CareNav(selected:tab,onChange:(i)=>setState(()=>tab=i),onAdd:saving||storageError?null:add));}
 }
 
 class AddMedicine extends StatefulWidget {

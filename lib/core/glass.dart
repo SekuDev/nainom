@@ -3,15 +3,23 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'motion.dart';
+import 'style.dart';
 
 class GlassPanel extends StatelessWidget {
  final Widget child;final double radius;final bool blur;final EdgeInsetsGeometry padding;
  const GlassPanel({super.key,required this.child,this.radius=24,this.blur=false,this.padding=EdgeInsets.zero});
  @override Widget build(BuildContext context){
  final c=Theme.of(context).colorScheme,dark=c.brightness==Brightness.dark;
- final r=BorderRadius.circular(radius);
- final content=DecoratedBox(decoration:BoxDecoration(borderRadius:r,gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[c.surface.withOpacity(blur ? .86 : 1),Color.lerp(c.surface,c.primaryContainer,dark ? .26 : .35)!.withOpacity(blur ? .92 : 1)]),border:Border.all(color:dark?c.outline:Colors.white.withOpacity(.95)),boxShadow:[BoxShadow(color:c.primary.withOpacity(dark ? .05 : .09),blurRadius:16,offset:const Offset(0,6))]),child:Padding(padding:padding,child:child));
- return blur?ClipRRect(borderRadius:r,child:BackdropFilter(filter:ui.ImageFilter.blur(sigmaX:12,sigmaY:12),child:content)):content;
+ final style=StyleScope.of(context);
+ final useBlur=blur&&style.glassSigma>0;
+ final r=BorderRadius.circular(radius==24?style.surfaceRadius:radius);
+ final base=style.material==4?Color.lerp(c.surface,c.primaryContainer,dark ? .25:.11)!:c.surface;
+ final tint=Color.lerp(base,c.primaryContainer,dark?style.tint*.85:style.tint)!;
+ final content=DecoratedBox(decoration:BoxDecoration(borderRadius:r,gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[base.withOpacity(useBlur ? .82:1),tint.withOpacity(useBlur ? .91:1)]),border:Border.all(color:style.glossy&&!dark?Colors.white.withOpacity(.98):c.outlineVariant),boxShadow:[BoxShadow(color:c.primary.withOpacity(dark ? .045:.085),blurRadius:style.glossy?18:9,offset:const Offset(0,5))]),child:Stack(children:[
+ if(style.glossy)Positioned(top:1,left:radius*.55,right:radius*.55,child:IgnorePointer(child:Container(height:1.5,decoration:BoxDecoration(gradient:LinearGradient(colors:[Colors.transparent,Colors.white.withOpacity(dark ? .17:.9),Colors.transparent]))))),
+ Padding(padding:padding,child:child)
+ ]));
+ return useBlur?ClipRRect(borderRadius:r,child:BackdropFilter(filter:ui.ImageFilter.blur(sigmaX:style.glassSigma,sigmaY:style.glassSigma),child:content)):content;
  }
 }
 class GelIndicator extends StatefulWidget{
@@ -44,7 +52,7 @@ class _GelPainter extends CustomPainter {
  @override void paint(Canvas canvas,Size s){
  if(s.isEmpty)return;
  final cell=s.width/count,delta=(target-pos).abs().clamp(0.0,2.0).toDouble(),x=(pos+.5)*cell;
- final w=math.min(cell*1.08,cell*.79+delta*cell*.15),h=32.0-delta*2;
+ final w=math.min(cell*1.18,cell*.79+delta*cell*.20),h=32.0-delta*3;
  final rect=Rect.fromCenter(center:Offset(x,21),width:w,height:h);
  final rr=RRect.fromRectAndRadius(rect,Radius.circular(h/2));
  final p=Paint()..isAntiAlias=true;
@@ -79,11 +87,35 @@ class _GlassSectionState extends State<GlassSection>{
 class GlassBackdrop extends StatelessWidget{
  final Widget child;const GlassBackdrop({super.key,required this.child});
  @override Widget build(BuildContext context){
- final dark=Theme.of(context).brightness==Brightness.dark;
+ final dark=Theme.of(context).brightness==Brightness.dark,style=StyleScope.of(context);
  return Stack(fit:StackFit.expand,children:[
- const SizedBox.expand(),
- IgnorePointer(child:DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:dark?[const Color(0xff071525),const Color(0xff102d47),const Color(0xff071525)]:[const Color(0xffe0efff),const Color(0xfff8fbff),const Color(0xffe1f4fa)])))),
+ Positioned.fill(child:IgnorePointer(child:RepaintBoundary(child:CustomPaint(painter:_Atmosphere(style,dark))))),
  child
  ]);
  }
+}
+class _Atmosphere extends CustomPainter{
+ final CareStyle style;final bool dark;
+ _Atmosphere(this.style,this.dark);
+ @override void paint(Canvas c,Size s){
+  final rect=Offset.zero&s;if(s.isEmpty)return;
+  final base=dark?const Color(0xff081626):const Color(0xfff7faff);
+  final tone=style.colors.mid;
+  final p=Paint()..color=base;
+  c.drawRect(rect,p);
+  if(style.ambience==3)return;
+  final blend=Color.lerp(base,tone,dark ? .18:.085)!;
+  p.shader=RadialGradient(center:const Alignment(-.8,-.85),radius:1.2,colors:[blend,base]).createShader(rect);c.drawRect(rect,p);p.shader=null;
+  if(style.ambience==0){
+   p.shader=RadialGradient(center:const Alignment(.95,.55),radius:1.0,colors:[style.colors.light.withOpacity(dark ? .09:.23),Colors.transparent]).createShader(rect);c.drawRect(rect,p);
+  }else if(style.ambience==1){
+   p..style=PaintingStyle.stroke..color=tone.withOpacity(dark ? .12:.08)..strokeWidth=1;
+   final center=Offset(s.width*.94,s.height*.18);
+   for(var n=0;n<5;n++)c.drawCircle(center,s.width*(.25+n*.15),p);
+  }else{
+   final path=Path()..moveTo(0,s.height*.66)..cubicTo(s.width*.35,s.height*.37,s.width*.74,s.height*.94,s.width,s.height*.6)..lineTo(s.width,s.height)..lineTo(0,s.height)..close();
+   p..style=PaintingStyle.fill..color=tone.withOpacity(dark ? .08:.06);c.drawPath(path,p);
+  }
+ }
+ @override bool shouldRepaint(covariant _Atmosphere old)=>old.dark!=dark||old.style.id!=style.id;
 }

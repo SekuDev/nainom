@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'style.dart';
 
 class MotionCore {
   static Duration duration(BuildContext context, [int ms=240]) =>
@@ -66,7 +67,7 @@ class _MotionSurfaceState extends State<MotionSurface> with SingleTickerProvider
  @override Widget build(BuildContext context)=>Listener(
   onPointerDown:(event){if(!MediaQuery.disableAnimationsOf(context)){final size=context.size;if(size!=null&&!size.isEmpty){setState(()=>anchor=Offset((event.localPosition.dx/size.width*2-1).clamp(-1.0,1.0).toDouble(),(event.localPosition.dy/size.height*2-1).clamp(-1.0,1.0).toDouble()));}}},
   child:AnimatedBuilder(animation:pressure,child:Material(type:MaterialType.transparency,child:InkWell(borderRadius:widget.radius,onTap:widget.onTap,onHighlightChanged:press,child:widget.child)),builder:(context,child){
-   final t=MediaQuery.disableAnimationsOf(context)?0.0:pressure.value.clamp(-.25,1.15).toDouble();
+   final t=MediaQuery.disableAnimationsOf(context)?0.0:pressure.value.clamp(-.25,1.15).toDouble()*StyleScope.of(context).pressDepth;
    return Transform(alignment:Alignment.center,transform:Matrix4.identity()..setEntry(3,2,.001)..rotateX(-anchor.dy*.045*t)..rotateY(anchor.dx*.045*t)..scale(1-.033*t,1-.052*t),child:child);
   }));
 }
