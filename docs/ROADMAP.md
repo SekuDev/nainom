@@ -28,3 +28,6 @@
 - Regulatory/privacy review and production signing before public release. No real patient data until security and clinical readiness are independently verified.
 
 The app is a prototype; no clinical validation, physical-device reliability verification, encrypted storage or full 44-effect coverage is claimed.
+
+## 1.1 visual integration
+Actual screen integrations: cold-start timeline, parallax-like orbit graphics, 3D logo entrance, text/shimmer reveal, reduced-motion bypass, dashboard action entrance, drawn check, status swaps, success toast and haptics after saved records, search clear icon dissolve, reference skeletons and entrances, session favorites, form button validation shake, interactive tutorial. Remaining effects are still catalog previews where not independently integrated. No celebrations for taking medication. Clinical, privacy, alarm reliability and release signing gates remain.

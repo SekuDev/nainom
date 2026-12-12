@@ -15,3 +15,6 @@ The label reader retrieves exact set_id matches from openFDA and links to the fu
 MotionCore includes a 44-entry interactive effect catalogue, including painter-based previews and touch adaptations; this is not full production integration or a performance certification.
 
 Brand: original SVG, rasterized adaptive Android icon, real initialization screen, locally bundled Manrope and Plus Jakarta Sans (OFL). Run `python scripts/prepare_assets.py` with CairoSVG and fonttools installed before Flutter asset compilation; fonts are obtained from Google Fonts at build time, never from users' devices. No clinical release or production signing is claimed.
+
+## 1.1 Continuum visual release
+Dedicated 2.2-second cold-start brand sequence (skipped for reduced motion), real initialization status, orbit/particle/wave graphics, text reveal, animated reference skeletons, session-only favorites, dose-record check drawing, feedback toasts and guided walkthrough. Release-mode APK remains a personal preview with development signing, not a validated medical product. No clinical or physical device testing is claimed.

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'design.dart';
+import 'experience.dart';
 
 const labelSections=<String,String>{
   'boxed_warning':'Boxed warning',
@@ -75,7 +76,7 @@ class _LabelDetailPageState extends State<LabelDetailPage>{
     const SizedBox(height:10),FilledButton.icon(onPressed:openSource,icon:const Icon(Icons.open_in_new),label:const Text('Open complete DailyMed label')),
     const SizedBox(height:14),
     FutureBuilder<OfficialLabel>(future:request,builder:(context,snapshot){
-      if(snapshot.connectionState!=ConnectionState.done)return const Card(child:Padding(padding:EdgeInsets.all(20),child:Column(children:[LinearProgressIndicator(),SizedBox(height:10),Text('Retrieving official label sections…')])));
+      if(snapshot.connectionState!=ConnectionState.done)return const Card(child:Padding(padding:EdgeInsets.all(20),child:LoadingSkeleton(label:'Retrieving official label sections')));
       if(snapshot.hasError||!snapshot.hasData)return Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(children:[const Text('An exact openFDA label was not retrieved. This does not establish safety or mean the information is absent. Open the original DailyMed label.'),TextButton(onPressed:()=>setState(()=>request=loadOfficialLabel(widget.setId)),child:const Text('Retry'))])));
       final data=snapshot.data!;
       return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
