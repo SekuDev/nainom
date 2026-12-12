@@ -28,3 +28,5 @@ Family profiles: separate local sample schedules and daily dose records, with cr
 Bundled ML Kit Latin text recognition from an image picker, no automatic medication interpretation. Separate opt-in family schedule alarms, exact-alarm permission and approximate fallback. No reminder delivery, handwriting accuracy, privacy audit or clinical certification is claimed. Native OCR uses local inference, not a cloud OCR API.
 
 Filipino navigation and common-control localization (not a complete clinical translation); official label content stays verbatim. Selected openFDA label snapshots can be saved for offline reading with source and retrieval date, bounded to eight entries and 900 KB. Optional CI signing is configured; owner secrets are required. See docs/SIGNING.md.
+
+Live motion additions: global shorter-transition setting, actual cabinet drag reordering, optional guide-completion confetti (not medication-related), and animated relationship lines for matched safety rules only. Native alarm schedules are reconciled on app resume. Actual production usage is tracked separately from the 44-effect demo catalogue.

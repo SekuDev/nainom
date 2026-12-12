@@ -76,17 +76,18 @@ class GuideWelcome extends StatefulWidget{
   @override State<GuideWelcome> createState()=>_GuideWelcomeState();
 }
 class _GuideWelcomeState extends State<GuideWelcome>{
-  int page=0;
+  int page=0;bool completed=false;
   static const titles=['Make a schedule','Understand your medicine','Keep a record'];
   static const details=['Add a fictional medicine and record the instructions you want to explore. Scheduling is not a prescription.','Search official labels and discuss precautions with a pharmacist. Ingredient matches do not establish drug compatibility.','Log only doses already taken. Notifications can be delayed or fail; keep your existing reminder system.'];
   static const icons=[Icons.calendar_month_outlined,Icons.menu_book_outlined,Icons.fact_check_outlined];
   @override Widget build(BuildContext context){
     final c=Theme.of(context).colorScheme;
+    if(completed)return Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(children:[SizedBox(height:100,width:220,child:Stack(alignment:Alignment.center,children:[TweenAnimationBuilder<double>(tween:Tween(begin:0,end:1),duration:MotionCore.duration(context,700),builder:(context,t,_)=>CustomPaint(size:const Size(220,100),painter:_GuideBurst(t,c.primary,c.secondary))),const Icon(Icons.school_outlined,size:50)])),CareText('Guide complete',style:Theme.of(context).textTheme.titleLarge),const SizedBox(height:10),TextButton(onPressed:()=>setState((){page=0;completed=false;}),child:const CareText('Start again'))])));
     return Card(child:Padding(padding:const EdgeInsets.all(20),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       CareText('Getting started',style:Theme.of(context).textTheme.titleLarge),const SizedBox(height:14),
       AnimatedSwitcher(duration:MotionCore.duration(context,240),child:Column(key:ValueKey(page),children:[Icon(icons[page],size:42,color:c.primary),const SizedBox(height:12),Text(titles[page],style:Theme.of(context).textTheme.titleMedium),const SizedBox(height:8),Text(details[page],textAlign:TextAlign.center)])),
       const SizedBox(height:16),Row(mainAxisAlignment:MainAxisAlignment.center,children:[for(var i=0;i<3;i++)AnimatedContainer(duration:MotionCore.duration(context),margin:const EdgeInsets.symmetric(horizontal:3),width:i==page?22:7,height:7,decoration:BoxDecoration(color:i==page?c.primary:c.outlineVariant,borderRadius:BorderRadius.circular(8)))]),
-      const SizedBox(height:12),Row(children:[TextButton(onPressed:page==0?null:()=>setState(()=>page--),child:const CareText('Back')),const Spacer(),FilledButton(onPressed:()=>setState(()=>page=(page+1)%3),child:Text(page==2?'Start again':'Next'))])
+      const SizedBox(height:12),Row(children:[TextButton(onPressed:page==0?null:()=>setState(()=>page--),child:const CareText('Back')),const Spacer(),FilledButton(onPressed:()=>setState((){if(page==2){completed=true;}else{page++;}}),child:CareText(page==2?'Finish':'Next'))])
     ])));
   }
 }
@@ -124,4 +125,11 @@ class _CardTiltState extends State<CardTilt>{
  final reduce=MediaQuery.disableAnimationsOf(context);
  return Listener(onPointerDown:(_)=>setState(()=>down=true),onPointerUp:(_)=>setState(()=>down=false),onPointerCancel:(_)=>setState(()=>down=false),child:TweenAnimationBuilder<double>(tween:Tween(end:(down && !reduce) ? 1.0 : 0.0),duration:MotionCore.duration(context,160),builder:(context,t,child)=>Transform(alignment:Alignment.center,transform:Matrix4.identity()..setEntry(3,2,.001)..rotateX(.035*t)..scale(1-.012*t),child:child),child:widget.child));
  }
+}
+
+class _GuideBurst extends CustomPainter{
+ final double t;final Color a,b;
+ _GuideBurst(this.t,this.a,this.b);
+ @override void paint(Canvas c,Size s){final o=Offset(s.width/2,s.height/2);for(var i=0;i<22;i++){final angle=i*2.39996;final radius=(25+i%5*11)*t;final pos=o+Offset(math.cos(angle)*radius,math.sin(angle)*radius+8*t*t);c.drawCircle(pos,2+i%3*.5,Paint()..color=(i.isEven?a:b).withOpacity((1-t).clamp(0.0,1.0).toDouble()));}}
+ @override bool shouldRepaint(covariant _GuideBurst old)=>old.t!=t||old.a!=a||old.b!=b;
 }

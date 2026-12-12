@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'motion.dart';
 import 'language.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -47,7 +48,30 @@ class SafetyRulePanel extends StatelessWidget{
  const Text('Contact a pharmacist or prescriber promptly for advice before using the combination. Do not independently stop or change prescribed treatment.'),
  TextButton.icon(onPressed:()async{try{if(!await launchUrl(r.source,mode:LaunchMode.externalApplication))throw StateError('Unavailable');}catch(_){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Source could not be opened.')));}},icon:const Icon(Icons.open_in_new),label:const CareText('Read source label'))
  ]))),
+ if(matches.isNotEmpty)Padding(padding:const EdgeInsets.only(top:12),child:MatchedPairsMap(pairs:matches)),
  const SizedBox(height:8),const Text('Source: selected US DailyMed labels reviewed December 12, 2026. Rules are not independently clinically validated. A pharmacist should review the complete medication list.')
  ])));
  }
+}
+
+class MatchedPairsMap extends StatelessWidget{
+ final List<LabelRule> pairs;
+ const MatchedPairsMap({super.key,required this.pairs});
+ @override Widget build(BuildContext context){
+ final c=Theme.of(context).colorScheme;
+ return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+ const Text('Matched pairs only. Unlisted pairs are not assessed.'),
+ for(final r in pairs)Padding(padding:const EdgeInsets.only(top:8),child:Row(children:[
+ Expanded(child:Text(r.a,textAlign:TextAlign.end)),const SizedBox(width:6),
+ TweenAnimationBuilder<double>(tween:Tween(begin:0,end:1),duration:MotionCore.duration(context,340),builder:(context,t,_)=>SizedBox(width:48,height:24,child:CustomPaint(painter:_PairLine(t,c.error)))),
+ const SizedBox(width:6),Expanded(child:Text(r.b))
+ ]))
+ ]);
+ }
+}
+class _PairLine extends CustomPainter{
+ final double t;final Color color;
+ _PairLine(this.t,this.color);
+ @override void paint(Canvas c,Size s){final p=Paint()..color=color..strokeWidth=2..strokeCap=StrokeCap.round;final a=Offset(3,s.height/2),b=Offset(s.width-3,s.height/2);c.drawLine(a,Offset.lerp(a,b,t)!,p);c.drawCircle(a,3,p);c.drawCircle(b,3,p);}
+ @override bool shouldRepaint(covariant _PairLine old)=>old.t!=t||old.color!=color;
 }

@@ -34,6 +34,10 @@ class MainActivity: FlutterActivity() {
         if (Build.VERSION.SDK_INT >= 26 && manager().getNotificationChannel(channelId)?.importance == NotificationManager.IMPORTANCE_NONE) return false
         return true
     }
+    override fun onResume() {
+        super.onResume()
+        try { ReminderStore.rebuild(this) } catch(_:Exception) {}
+    }
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         createChannel()

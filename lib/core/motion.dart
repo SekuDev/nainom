@@ -3,7 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 class MotionCore {
   static Duration duration(BuildContext context, [int ms=240]) =>
-      MediaQuery.disableAnimationsOf(context) ? Duration.zero : Duration(milliseconds:ms);
+      MediaQuery.disableAnimationsOf(context) ? Duration.zero : Duration(milliseconds:(ms*MotionIntensity.of(context)).round());
   static const curve = Curves.easeOutCubic;
 }
 
@@ -48,4 +48,11 @@ class _MotionSurfaceState extends State<MotionSurface> {
   bool down=false;
   void press(bool v){if(mounted&&v!=down)setState(()=>down=v);}
   @override Widget build(BuildContext context)=>AnimatedScale(scale:(down && !MediaQuery.disableAnimationsOf(context)) ? 0.975 : 1.0,duration:MotionCore.duration(context,125),curve:Curves.easeOut,child:Material(type:MaterialType.transparency,child:InkWell(borderRadius:widget.radius,onTap:widget.onTap,onHighlightChanged:press,child:widget.child)));
+}
+
+class MotionIntensity extends InheritedWidget {
+ final double factor;
+ const MotionIntensity({super.key,required this.factor,required super.child});
+ static double of(BuildContext context)=>context.dependOnInheritedWidgetOfExactType<MotionIntensity>()?.factor??1;
+ @override bool updateShouldNotify(covariant MotionIntensity old)=>old.factor!=factor;
 }
