@@ -47,3 +47,6 @@ FluidCore runtime effect: a bounded custom fragment shader on dashboard, section
 
 ## 1.6 interaction craft
 Original Kap guide connects real app tools using a character that responds to selection; shared press feedback uses physical spring simulations and touch-position tilt. Hidden tabs suspend Kap animation. AGENTS.md records the reusable product design and release standard, drawing on public case studies without copying their assets or code. Physical-device performance still requires testing.
+
+## 1.7 product craft
+Restored Ask Kap; searchable tool launcher; month calendar based on current schedules; opt-in local frame timing sample. Added 889 weekly recurrence tests and 60 month-grid tests (test cases, not feature changes). Device performance and clinical reliability remain unverified.
