@@ -33,7 +33,7 @@ class ContinuumMark extends StatelessWidget {
 class MotionValue extends StatelessWidget{
   final String value; final TextStyle? style;
   const MotionValue({super.key,required this.value,this.style});
-  @override Widget build(BuildContext context)=>AnimatedSwitcher(duration:MotionCore.duration(context,300),transitionBuilder:(child,a)=>FadeTransition(opacity:a,child:ScaleTransition(scale:Tween<double>(begin:.94,end:1).animate(CurvedAnimation(parent:a,curve:Curves.easeOutCubic)),child:child)),child:Text(value,key:ValueKey(value),style:style));
+  @override Widget build(BuildContext context)=>TweenAnimationBuilder<double>(key:ValueKey(value),tween:Tween(begin:0,end:1),duration:MotionCore.duration(context,300),curve:Curves.easeOutCubic,builder:(context,t,child)=>Transform.translate(offset:Offset(0,3*(1-t)),child:Transform.scale(scale:.96+.04*t,child:child)),child:Text(value,style:style));
 }
 class MotionStatus extends StatelessWidget{
   final bool active; final IconData normal,confirmed;

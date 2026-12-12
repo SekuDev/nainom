@@ -66,16 +66,16 @@ class _GelPainter extends CustomPainter {
  @override bool shouldRepaint(covariant _GelPainter old)=>old.pos!=pos||old.target!=target||old.count!=count||old.color!=color||old.soft!=soft||old.dark!=dark;
 }
 class GlassSection extends StatefulWidget {
- final String title,subtitle;final Widget child;final IconData icon;
- const GlassSection({super.key,required this.title,required this.subtitle,required this.child,this.icon=Icons.article_outlined});
+ final String title,subtitle;final Widget child;final IconData icon;final bool initiallyOpen;
+ const GlassSection({super.key,required this.title,required this.subtitle,required this.child,this.icon=Icons.article_outlined,this.initiallyOpen=false});
  @override State<GlassSection> createState()=>_GlassSectionState();
 }
 class _GlassSectionState extends State<GlassSection>{
- bool open=false;
+ late bool open=widget.initiallyOpen;
  @override Widget build(BuildContext context){
  final c=Theme.of(context).colorScheme;
  return GlassPanel(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
- Semantics(button:true,child:MotionSurface(onTap:()=>setState(()=>open=!open),child:Padding(padding:const EdgeInsets.all(15),child:Row(children:[
+ Semantics(button:true,expanded:open,child:MotionSurface(onTap:()=>setState(()=>open=!open),child:Padding(padding:const EdgeInsets.all(15),child:Row(children:[
  Container(width:42,height:42,decoration:BoxDecoration(color:c.primaryContainer,borderRadius:BorderRadius.circular(14)),child:Icon(widget.icon,color:c.onPrimaryContainer)),
  const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(widget.title,style:Theme.of(context).textTheme.titleMedium),Text(widget.subtitle,style:Theme.of(context).textTheme.bodySmall)])),
  AnimatedRotation(turns:open ? .5 : 0.0,duration:MotionCore.duration(context,260),curve:Curves.easeOutCubic,child:const Icon(Icons.keyboard_arrow_down_rounded))

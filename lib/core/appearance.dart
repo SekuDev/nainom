@@ -5,8 +5,13 @@ import 'motion.dart';
 import 'intro.dart';
 import 'visual.dart';
 
-class AppearanceStudio extends StatelessWidget{
+class AppearanceStudio extends StatefulWidget{
  const AppearanceStudio({super.key});
+ @override State<AppearanceStudio> createState()=>_AppearanceStudioState();
+}
+class _AppearanceStudioState extends State<AppearanceStudio>{
+ int previewTab=0;
+ bool sampleLogged=false;
  @override Widget build(BuildContext context){
   final scope=StyleScope.maybeOf(context),style=StyleScope.of(context);
   final set=scope?.onStyle;
@@ -17,10 +22,11 @@ class AppearanceStudio extends StatelessWidget{
    const SizedBox(height:15),
    GlassPanel(padding:const EdgeInsets.all(15),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     Text('Live preview',style:Theme.of(context).textTheme.titleLarge),const SizedBox(height:9),
-    PulseDashboard(done:2,total:3,date:'Sample appearance',next:'Preview only',onOpen:(){}),
+    PulseDashboard(done:sampleLogged?3:2,total:3,date:'Sample appearance',next:'Tap to explore the sample day',onOpen:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const SampleDay()))),
+    const SizedBox(height:8),OutlinedButton.icon(onPressed:(){setState(()=>sampleLogged=!sampleLogged);navigationHaptic(context);},icon:MotionStatus(active:sampleLogged,normal:Icons.play_arrow,confirmed:Icons.refresh),label:Text(sampleLogged?'Reset sample animation':'Preview recorded-state animation')),
     const SizedBox(height:10),
-    Row(children:[KapBuddy(size:64),const SizedBox(width:8),Expanded(child:Text('${style.colors.name} · ${careMaterials[style.material]} · ${careMotions[style.motion]}',style:Theme.of(context).textTheme.titleMedium))]),
-    SizedBox(height:48,child:Stack(children:[Positioned.fill(child:GelIndicator(slot:style.ambience%3,count:3)),const Row(children:[Expanded(child:Icon(Icons.home_outlined)),Expanded(child:Icon(Icons.medication_outlined)),Expanded(child:Icon(Icons.grid_view_rounded))])]))
+    Row(children:[KapBuddy(size:64,gaze:(previewTab-1).toDouble(),alert:previewTab==2),const SizedBox(width:8),Expanded(child:Text('${style.colors.name} · ${careMaterials[style.material]} · ${careMotions[style.motion]}',style:Theme.of(context).textTheme.titleMedium))]),
+    SizedBox(height:48,child:Stack(children:[Positioned.fill(child:GelIndicator(slot:previewTab,count:3)),Row(children:[for(var n=0;n<3;n++)Expanded(child:Semantics(selected:n==previewTab,button:true,label:['Preview home','Preview medicines','Preview tools'][n],child:MotionSurface(onTap:(){setState(()=>previewTab=n);navigationHaptic(context);},child:Padding(padding:const EdgeInsets.symmetric(vertical:10),child:Icon([Icons.home_outlined,Icons.medication_outlined,Icons.grid_view_rounded][n])))))])]))
    ])),
    const SizedBox(height:18),Text('Color palette',style:Theme.of(context).textTheme.titleLarge),
    const SizedBox(height:8),

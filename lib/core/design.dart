@@ -52,17 +52,31 @@ class ToolTile extends StatelessWidget {
   @override Widget build(BuildContext context)=>GlassPanel(child:MotionSurface(radius:BorderRadius.circular(24),onTap:onTap,child:Padding(padding:const EdgeInsets.all(15),child:Row(children:[Container(width:49,height:49,decoration:BoxDecoration(color:Theme.of(context).colorScheme.primaryContainer,borderRadius:BorderRadius.circular(16)),child:Icon(icon,color:Theme.of(context).colorScheme.onPrimaryContainer)),const SizedBox(width:13),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[CareText(title,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)),CareText(subtitle,style:Theme.of(context).textTheme.bodySmall)])),const Icon(Icons.chevron_right_rounded)]))));
 }
 class DateStrip extends StatelessWidget {
-  final DateTime selected; final ValueChanged<DateTime> onChange;
-  const DateStrip({super.key,required this.selected,required this.onChange});
-  @override Widget build(BuildContext context){
-    final scheme=Theme.of(context).colorScheme;
-    final first=DateTime(selected.year,selected.month,selected.day-selected.weekday+1);
-    return Card(child:Padding(padding:const EdgeInsets.fromLTRB(10,10,10,12),child:Column(children:[
-      Row(children:[IconButton(tooltip:'Previous week',onPressed:()=>onChange(DateTime(selected.year,selected.month,selected.day-7)),icon:const Icon(Icons.chevron_left)),Expanded(child:Text(MaterialLocalizations.of(context).formatFullDate(selected),textAlign:TextAlign.center,style:const TextStyle(fontWeight:FontWeight.w700))),IconButton(tooltip:'Next week',onPressed:()=>onChange(DateTime(selected.year,selected.month,selected.day+7)),icon:const Icon(Icons.chevron_right))]),
-      Row(children:List.generate(7,(i){final day=DateTime(first.year,first.month,first.day+i);final active=day.day==selected.day&&day.month==selected.month&&day.year==selected.year;return Expanded(child:Semantics(selected:active,button:true,label:MaterialLocalizations.of(context).formatFullDate(day),child:InkWell(borderRadius:BorderRadius.circular(14),onTap:()=>onChange(day),child:AnimatedContainer(duration:MotionCore.duration(context),margin:const EdgeInsets.symmetric(horizontal:2),padding:const EdgeInsets.symmetric(vertical:9),decoration:BoxDecoration(color:active?scheme.primary:scheme.surface,borderRadius:BorderRadius.circular(14)),child:Column(children:[Text(['M','T','W','T','F','S','S'][i],style:TextStyle(fontSize:11,color:active?scheme.onPrimary:scheme.onSurface)),const SizedBox(height:5),Text('${day.day}',style:TextStyle(fontWeight:FontWeight.w800,color:active?scheme.onPrimary:scheme.onSurface))])))));})),
-      TextButton(onPressed:()=>onChange(DateTime.now()),child:const CareText('Return to today'))
-    ])));
-  }
+ final DateTime selected;final ValueChanged<DateTime> onChange;
+ const DateStrip({super.key,required this.selected,required this.onChange});
+ @override Widget build(BuildContext context){
+  final c=Theme.of(context).colorScheme;
+  final first=DateTime(selected.year,selected.month,selected.day-selected.weekday+1);
+  final today=DateTime.now();
+  bool same(DateTime a,DateTime b)=>a.year==b.year&&a.month==b.month&&a.day==b.day;
+  void choose(DateTime day){if(!same(day,selected)){navigationHaptic(context);onChange(day);}}
+  return GlassPanel(padding:const EdgeInsets.fromLTRB(8,9,8,9),child:Column(children:[
+   Row(children:[IconButton(tooltip:'Previous week',onPressed:()=>choose(DateTime(selected.year,selected.month,selected.day-7)),icon:const Icon(Icons.chevron_left_rounded)),Expanded(child:Text(MaterialLocalizations.of(context).formatFullDate(selected),textAlign:TextAlign.center,style:const TextStyle(fontWeight:FontWeight.w700))),IconButton(tooltip:'Next week',onPressed:()=>choose(DateTime(selected.year,selected.month,selected.day+7)),icon:const Icon(Icons.chevron_right_rounded))]),
+   const SizedBox(height:5),
+   Stack(children:[
+    Positioned.fill(child:GelIndicator(slot:selected.weekday-1,count:7)),
+    Row(children:List.generate(7,(index){
+     final day=DateTime(first.year,first.month,first.day+index),active=same(day,selected),now=same(day,today);
+     return Expanded(child:Semantics(selected:active,button:true,label:MaterialLocalizations.of(context).formatFullDate(day)+(now?', today':''),child:MotionSurface(onTap:()=>choose(day),child:Padding(padding:const EdgeInsets.symmetric(vertical:7),child:Column(children:[
+      Text('${day.day}',style:TextStyle(color:active?c.onPrimaryContainer:c.onSurface,fontWeight:active?FontWeight.w800:FontWeight.w600,fontSize:16)),
+      const SizedBox(height:3),Text(['M','T','W','T','F','S','S'][index],style:TextStyle(fontSize:10,color:c.onSurfaceVariant)),
+      const SizedBox(height:4),Container(height:3,width:now?13:3,decoration:BoxDecoration(borderRadius:BorderRadius.circular(3),color:now?c.primary:Colors.transparent))
+     ])))));
+    }))
+   ]),
+   TextButton(onPressed:()=>choose(today),child:const CareText('Return to today'))
+  ]));
+ }
 }
 
 /// Full-screen startup UI; stays until the real local initialization finishes.

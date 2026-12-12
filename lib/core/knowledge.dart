@@ -10,6 +10,7 @@ import 'privacy.dart';
 import 'motion.dart';
 import 'reference_names.dart';
 import 'offline_library.dart';
+import 'glass.dart';
 
 class LabelResult {
  final String title,setId,published;
@@ -92,7 +93,7 @@ class _KnowledgeSearchState extends State<KnowledgeSearch>{
  @override Widget build(BuildContext context){
  final c=Theme.of(context).colorScheme;
  final rows=showSaved?saved.values.toList():data?.labels??const <LabelResult>[];
- return Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+ return GlassPanel(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
  CareText('Medicine index',style:Theme.of(context).textTheme.headlineSmall),
  const SizedBox(height:5),const Text('Browse official US medicine names and product labels. Search terms are sent to DailyMed; do not enter personal details.'),
  const SizedBox(height:12),
@@ -106,15 +107,15 @@ class _KnowledgeSearchState extends State<KnowledgeSearch>{
  TextButton.icon(onPressed:()=>setState(()=>showSaved=!showSaved),icon:Icon(showSaved?Icons.search:Icons.bookmark_outline),label:Text(showSaved?'Back to results':'Saved references (${saved.length})')),
  if(savedError)const Text('Saved references could not be loaded. Saving is disabled.'),
  if(loading&&!showSaved)const LoadingSkeleton(),
- if(!showSaved&&error!=null)Text(error!,style:TextStyle(color:c.error)),
+ if(!showSaved&&error!=null)GlassPanel(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(error!,style:TextStyle(color:c.error)),TextButton.icon(onPressed:()=>search(requested:page,browseNames:names,name:term),icon:const Icon(Icons.refresh),label:const Text('Retry search'))])),
  if(showSaved&&saved.isEmpty)const CareText('No saved references.'),
  if(!showSaved&&data!=null)...[
  Text('${data!.total} source records • Page $page of ${data!.pages}',style:Theme.of(context).textTheme.labelLarge),
  if(data!.total==0)const Text('No results returned. Try another spelling or verify the local product.'),
  if(names)for(final n in data!.names)ListTile(contentPadding:EdgeInsets.zero,leading:Icon(n.type=='G'?Icons.medication_outlined:Icons.inventory_2_outlined,color:c.primary),title:Text(n.name),subtitle:Text(n.type=='G'?'Generic name':n.type=='B'?'Brand name':'Medicine name'),trailing:const Icon(Icons.chevron_right),onTap:(){query.text=n.name;setState(()=>type=n.type=='G'?'g':n.type=='B'?'b':'both');search(browseNames:false,name:n.name);}),
  ],
- for(final r in rows)Entrance(key:ValueKey(r.setId),child:ListTile(contentPadding:EdgeInsets.zero,title:Text(r.title),subtitle:Text('DailyMed · ${r.published}'),trailing:IconButton(tooltip:saved.containsKey(r.setId)?'Remove saved reference':'Save reference',onPressed:saving||!savedReady?null:()=>favorite(r),icon:AnimatedSwitcher(duration:MotionCore.duration(context,180),child:Icon(saved.containsKey(r.setId)?Icons.favorite:Icons.favorite_border,key:ValueKey(saved.containsKey(r.setId)),color:c.primary))),onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>LabelDetailPage(title:r.title,setId:r.setId,published:r.published,source:r.url))))),
- if(!showSaved&&data!=null&&data!.pages>1)Row(children:[OutlinedButton.icon(onPressed:page>1&&!loading?()=>search(requested:page-1):null,icon:const Icon(Icons.chevron_left),label:const CareText('Previous')),const Spacer(),OutlinedButton(onPressed:page<data!.pages&&!loading?()=>search(requested:page+1):null,child:const CareText('Next page'))]),
+ for(final r in rows)Padding(key:ValueKey(r.setId),padding:const EdgeInsets.only(bottom:7),child:GlassPanel(radius:18,child:ListTile(contentPadding:EdgeInsets.zero,title:Text(r.title),subtitle:Text('DailyMed · ${r.published}'),trailing:IconButton(tooltip:saved.containsKey(r.setId)?'Remove saved reference':'Save reference',onPressed:saving||!savedReady?null:()=>favorite(r),icon:AnimatedSwitcher(duration:MotionCore.duration(context,180),child:Icon(saved.containsKey(r.setId)?Icons.favorite:Icons.favorite_border,key:ValueKey(saved.containsKey(r.setId)),color:c.primary))),onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>LabelDetailPage(title:r.title,setId:r.setId,published:r.published,source:r.url)))))),
+ if(!showSaved&&data!=null&&data!.pages>1)Wrap(alignment:WrapAlignment.spaceBetween,crossAxisAlignment:WrapCrossAlignment.center,spacing:8,runSpacing:6,children:[OutlinedButton.icon(onPressed:page>1&&!loading?()=>search(requested:page-1):null,icon:const Icon(Icons.chevron_left),label:const CareText('Previous')),Text('$page / ${data!.pages}'),OutlinedButton(onPressed:page<data!.pages&&!loading?()=>search(requested:page+1):null,child:const CareText('Next page'))]),
  const Divider(height:24),
  CareText('Philippine product verification',style:Theme.of(context).textTheme.titleMedium),
  const Text('US labeling does not establish Philippine registration, availability or equivalence. Verify the exact local medicine.'),

@@ -140,6 +140,8 @@ class LabelDetailPage extends StatefulWidget{
 }
 class _LabelDetailPageState extends State<LabelDetailPage>{
   late Future<OfficialLabel> request;bool cacheBusy=false;String filter='';
+  final search=TextEditingController();double readingScale=1;int expandEpoch=0;bool expanded=false;
+  @override void dispose(){search.dispose();super.dispose();}
   static const cacheKey='offline_labels_v1';
   Future<List<Map<String,dynamic>>> cache()async{final prefs=await SharedPreferences.getInstance();final raw=await RecordStore.readTool(prefs,cacheKey);return (jsonDecode(raw) as List).map((v)=>Map<String,dynamic>.from(v as Map)).toList();}
   Future<OfficialLabel> offline()async{final rows=await cache();final row=rows.firstWhere((r)=>r['setid']==widget.setId);final sections=(row['sections'] as Map).map((k,v)=>MapEntry(k as String,List<String>.from(v as List)));return OfficialLabel(row['effective'] as String,sections,savedAt:row['savedAt'] as String,sourceName:row['sourceName'] as String? ?? 'openFDA',titles:Map<String,String>.from(row['titles'] as Map? ?? {}));}
@@ -147,8 +149,8 @@ class _LabelDetailPageState extends State<LabelDetailPage>{
   Future<void> removeOffline()async{if(cacheBusy)return;setState(()=>cacheBusy=true);try{final rows=await cache();rows.removeWhere((r)=>r['setid']==widget.setId);await RecordStore.writeTool(cacheKey,jsonEncode(rows));if(mounted){careToast(context,'Offline copy removed');setState(()=>request=loadOfficialLabel(widget.setId));}}catch(_){if(mounted)careToast(context,'Could not remove copy.',error:true);}finally{if(mounted)setState(()=>cacheBusy=false);}}
   @override void initState(){super.initState();request=widget.startOffline?offline():loadOfficialLabel(widget.setId);}
   Future<void> openSource()async{try{if(!await launchUrl(widget.source,mode:LaunchMode.externalApplication))throw StateError('Unavailable');}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Could not open full label.')));}}
-  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const CareText('Official label reader')),body:SafeArea(child:ListView(padding:const EdgeInsets.all(18),children:[
-    SectionHero(eyebrow:'KNOWLEDGECORE',title:widget.title,subtitle:'DailyMed search result • ${widget.published}',icon:Icons.menu_book_outlined),
+  @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const CareText('Official label reader')),body:GlassBackdrop(child:SafeArea(child:ListView(padding:const EdgeInsets.all(18),children:[
+    SectionHero(eyebrow:'MEDICINE REFERENCE',title:widget.title,subtitle:'DailyMed search result • ${widget.published}',icon:Icons.menu_book_outlined),
     const SizedBox(height:14),
     const Text('US product labeling for education only. Confirm the exact product, route, strength and local instructions with a pharmacist. Do not use this reader to choose or change a dose.'),
     const SizedBox(height:10),FilledButton.icon(onPressed:openSource,icon:const Icon(Icons.open_in_new),label:const CareText('Open complete DailyMed label')),
@@ -167,13 +169,15 @@ class _LabelDetailPageState extends State<LabelDetailPage>{
         const SizedBox(height:8),
         for(final warning in data.sections.entries.where((e)=>e.key.startsWith('boxed_warning')))Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(children:[Icon(Icons.warning_amber_rounded,color:Theme.of(context).colorScheme.error),const SizedBox(width:8),const Expanded(child:Text('Boxed warning',style:TextStyle(fontWeight:FontWeight.bold)))]),const SizedBox(height:8),SelectableText(warning.value.join('\n\n'))]))),
         const SizedBox(height:10),
-        TextField(onChanged:(v)=>setState(()=>filter=v.trim().toLowerCase()),decoration:const InputDecoration(prefixIcon:Icon(Icons.search),labelText:'Find in this label')),
+        TextField(controller:search,onChanged:(v)=>setState(()=>filter=v.trim().toLowerCase()),decoration:InputDecoration(prefixIcon:const Icon(Icons.search),labelText:'Find in this label',suffixIcon:ClearAction(controller:search,onClear:(){search.clear();setState(()=>filter='');}))),
+        Wrap(spacing:8,runSpacing:6,crossAxisAlignment:WrapCrossAlignment.center,children:[OutlinedButton.icon(onPressed:readingScale<=1?null:()=>setState(()=>readingScale=(readingScale-.15).clamp(1.0,1.45).toDouble()),icon:const Icon(Icons.text_decrease),label:const Text('Text')),OutlinedButton.icon(onPressed:readingScale>=1.45?null:()=>setState(()=>readingScale=(readingScale+.15).clamp(1.0,1.45).toDouble()),icon:const Icon(Icons.text_increase),label:const Text('Text')),TextButton(onPressed:()=>setState((){expanded=!expanded;expandEpoch++;}),child:Text(expanded?'Collapse sections':'Expand sections'))]),
+        Text('${visible.length} matching sections',style:Theme.of(context).textTheme.labelLarge),
         const SizedBox(height:8),
         if(visible.isEmpty)const Text('No matching sections. Clear the search or consult the full source.'),
-        for(final e in visible)Padding(key:ValueKey(e.key),padding:const EdgeInsets.only(top:9),child:GlassSection(title:data.titleFor(e.key),subtitle:'Official source text',child:SelectableText(e.value.join('\n\n')))),
+        for(final e in visible)Padding(key:ValueKey('${e.key}-$expandEpoch'),padding:const EdgeInsets.only(top:9),child:GlassSection(title:data.titleFor(e.key),subtitle:'Official source text',initiallyOpen:expanded,child:SelectableText(e.value.join('\n\n'),style:TextStyle(fontSize:14*readingScale,height:1.55)))),
         ExpansionTile(title:const Text('Information not returned as separate fields'),children:[Padding(padding:const EdgeInsets.all(12),child:Text('Some information may appear under different headings or only in the original. Missing fields: ${labelSections.entries.where((e)=>!data.sections.containsKey(e.key)).map((e)=>e.value).join(', ')}'))]),
         const SizedBox(height:12),const Text('This is a partial reader, not a comprehensive encyclopedia or interaction assessment. Tables, figures and other information may only be available in the complete label.')
       ]);
     })
-  ])));
+  ]))));
 }
