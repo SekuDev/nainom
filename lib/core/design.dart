@@ -5,14 +5,14 @@ import 'motion.dart';
 import 'experience.dart';
 
 class Azure {
-  static const blue=Color(0xff0879df), deep=Color(0xff07489e), sky=Color(0xff39bdf5), navy=Color(0xff081a32);
+  static const blue=Color(0xff1a63d8), deep=Color(0xff0b3f9e), sky=Color(0xff39bdf5), navy=Color(0xff081a32);
   static ThemeData theme(Brightness brightness){
     final dark=brightness==Brightness.dark;
     final scheme=ColorScheme.fromSeed(seedColor:blue,brightness:brightness).copyWith(primary:dark?const Color(0xff83c9ff):deep,secondary:dark?sky:blue,surface:dark?const Color(0xff12243c):Colors.white,onSurface:dark?const Color(0xffedf6ff):navy,primaryContainer:dark?const Color(0xff12365b):const Color(0xffe2f1ff),onPrimaryContainer:dark?Colors.white:deep,outline:dark?const Color(0xff38516f):const Color(0xffc6d9eb),outlineVariant:dark?const Color(0xff243b54):const Color(0xffe2ecf5));
-    final base=ThemeData(useMaterial3:true,fontFamily:'Manrope',brightness:brightness,colorScheme:scheme,scaffoldBackgroundColor:dark?const Color(0xff071525):const Color(0xfff4f8fc));
+    final base=ThemeData(useMaterial3:true,fontFamily:'Manrope',brightness:brightness,colorScheme:scheme,scaffoldBackgroundColor:dark?const Color(0xff071525):const Color(0xfff3f6fa));
     return base.copyWith(
       textTheme:base.textTheme.copyWith(displaySmall:base.textTheme.displaySmall?.copyWith(fontFamily:'Jakarta',fontWeight:FontWeight.w800,letterSpacing:-1.5),headlineMedium:base.textTheme.headlineMedium?.copyWith(fontFamily:'Jakarta',fontWeight:FontWeight.w800,letterSpacing:-1.1),headlineSmall:base.textTheme.headlineSmall?.copyWith(fontFamily:'Jakarta',fontWeight:FontWeight.w700,letterSpacing:-.6),titleLarge:base.textTheme.titleLarge?.copyWith(fontFamily:'Jakarta',fontWeight:FontWeight.w700,letterSpacing:-.5),titleMedium:base.textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800),bodyMedium:base.textTheme.bodyMedium?.copyWith(height:1.5,fontWeight:FontWeight.w500),labelLarge:base.textTheme.labelLarge?.copyWith(fontWeight:FontWeight.w700)),
-      cardTheme:CardThemeData(color:scheme.surface,elevation:0,margin:EdgeInsets.zero,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(24),side:BorderSide(color:scheme.outlineVariant))),
+      cardTheme:CardThemeData(color:scheme.surface,elevation:1,shadowColor:const Color(0x220f1b2d),margin:EdgeInsets.zero,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(24),side:BorderSide(color:scheme.outlineVariant))),
       appBarTheme:AppBarTheme(backgroundColor:base.scaffoldBackgroundColor,surfaceTintColor:Colors.transparent,elevation:0,scrolledUnderElevation:0),
       navigationBarTheme:NavigationBarThemeData(backgroundColor:scheme.surface,indicatorColor:scheme.primaryContainer,elevation:0,height:72,labelTextStyle:WidgetStatePropertyAll(base.textTheme.labelSmall?.copyWith(fontWeight:FontWeight.w700))),
       filledButtonTheme:FilledButtonThemeData(style:FilledButton.styleFrom(minimumSize:const Size(48,48),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(16)))),
@@ -24,8 +24,9 @@ class Azure {
   }
 }
 class BrandHeader extends StatelessWidget {
-  const BrandHeader({super.key});
-  @override Widget build(BuildContext context)=>Row(children:[const ContinuumMark(size:48),const SizedBox(width:10),Flexible(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[Text('nainom.',style:Theme.of(context).textTheme.titleLarge?.copyWith(color:Theme.of(context).colorScheme.primary,fontWeight:FontWeight.w800,letterSpacing:-1.5,fontSize:27))]))]);
+  final bool onBlue;
+  const BrandHeader({super.key,this.onBlue=false});
+  @override Widget build(BuildContext context)=>Row(children:[Container(width:44,height:44,padding:const EdgeInsets.all(5),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(13)),child:const ContinuumMark(size:34)),const SizedBox(width:10),Flexible(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[Text('nainom.',style:Theme.of(context).textTheme.titleLarge?.copyWith(color:onBlue?Colors.white:Theme.of(context).colorScheme.primary,fontWeight:FontWeight.w800,letterSpacing:-1.5,fontSize:27))]))]);
 }
 class SectionHero extends StatelessWidget {
   final String eyebrow,title,subtitle; final IconData icon;
@@ -44,7 +45,7 @@ class EmptyPanel extends StatelessWidget {
 class ToolTile extends StatelessWidget {
   final IconData icon;final String title,subtitle;final VoidCallback onTap;
   const ToolTile({super.key,required this.icon,required this.title,required this.subtitle,required this.onTap});
-  @override Widget build(BuildContext context)=>Card(child:MotionSurface(radius:BorderRadius.circular(24),onTap:onTap,child:Padding(padding:const EdgeInsets.all(15),child:Row(children:[Container(width:49,height:49,decoration:BoxDecoration(color:Theme.of(context).colorScheme.primaryContainer,borderRadius:BorderRadius.circular(16)),child:Icon(icon,color:Theme.of(context).colorScheme.onPrimaryContainer)),const SizedBox(width:13),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w700)),Text(subtitle,style:Theme.of(context).textTheme.bodySmall)])),const Icon(Icons.chevron_right_rounded)]))));
+  @override Widget build(BuildContext context)=>Card(child:MotionSurface(radius:BorderRadius.circular(24),onTap:onTap,child:Padding(padding:const EdgeInsets.all(15),child:Row(children:[Container(width:49,height:49,decoration:BoxDecoration(color:Theme.of(context).colorScheme.primaryContainer,borderRadius:BorderRadius.circular(16)),child:Icon(icon,color:Theme.of(context).colorScheme.onPrimaryContainer)),const SizedBox(width:13),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[CareText(title,style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800)),CareText(subtitle,style:Theme.of(context).textTheme.bodySmall)])),const Icon(Icons.chevron_right_rounded)]))));
 }
 class DateStrip extends StatelessWidget {
   final DateTime selected; final ValueChanged<DateTime> onChange;

@@ -30,3 +30,6 @@ Bundled ML Kit Latin text recognition from an image picker, no automatic medicat
 Filipino navigation and common-control localization (not a complete clinical translation); official label content stays verbatim. Selected openFDA label snapshots can be saved for offline reading with source and retrieval date, bounded to eight entries and 900 KB. Optional CI signing is configured; owner secrets are required. See docs/SIGNING.md.
 
 Live motion additions: global shorter-transition setting, actual cabinet drag reordering, optional guide-completion confetti (not medication-related), and animated relationship lines for matched safety rules only. Native alarm schedules are reconciled on app resume. Actual production usage is tracked separately from the 44-effect demo catalogue.
+
+## 1.4 reference-inspired native visual rebuild
+The user-provided original web app informs the clinical-blue header, medicine form artwork, Kap companion, dose cards, animated progress dial, activity heatmap, searchable cabinet, and simplified Today view. See docs/REFERENCE_PORT.md. Appearance illustrations cannot identify medicine.
