@@ -33,3 +33,5 @@ Live motion additions: global shorter-transition setting, actual cabinet drag re
 
 ## 1.4 reference-inspired native visual rebuild
 The user-provided original web app informs the clinical-blue header, medicine form artwork, Kap companion, dose cards, animated progress dial, activity heatmap, searchable cabinet, and simplified Today view. See docs/REFERENCE_PORT.md. Appearance illustrations cannot identify medicine.
+
+The reference-inspired health workspace supports separate categories for sample vitals, labs, symptoms, notes, visits, vaccinations and document locations. It stores records locally through RecordStore, supports editing/deletion, and charts comparable numeric values without diagnostic ranges. The web reference's Atkinson Hyperlegible font is now bundled alongside Jakarta headings. The original document vault, PRN calculator, secure phone-to-phone sync, and complex dosage schedules are not ported in this update.

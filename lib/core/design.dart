@@ -9,7 +9,7 @@ class Azure {
   static ThemeData theme(Brightness brightness){
     final dark=brightness==Brightness.dark;
     final scheme=ColorScheme.fromSeed(seedColor:blue,brightness:brightness).copyWith(primary:dark?const Color(0xff83c9ff):deep,secondary:dark?sky:blue,surface:dark?const Color(0xff12243c):Colors.white,onSurface:dark?const Color(0xffedf6ff):navy,primaryContainer:dark?const Color(0xff12365b):const Color(0xffe2f1ff),onPrimaryContainer:dark?Colors.white:deep,outline:dark?const Color(0xff38516f):const Color(0xffc6d9eb),outlineVariant:dark?const Color(0xff243b54):const Color(0xffe2ecf5));
-    final base=ThemeData(useMaterial3:true,fontFamily:'Manrope',brightness:brightness,colorScheme:scheme,scaffoldBackgroundColor:dark?const Color(0xff071525):const Color(0xfff3f6fa));
+    final base=ThemeData(useMaterial3:true,fontFamily:'Atkinson',brightness:brightness,colorScheme:scheme,scaffoldBackgroundColor:dark?const Color(0xff071525):const Color(0xfff3f6fa));
     return base.copyWith(
       textTheme:base.textTheme.copyWith(displaySmall:base.textTheme.displaySmall?.copyWith(fontFamily:'Jakarta',fontWeight:FontWeight.w800,letterSpacing:-1.5),headlineMedium:base.textTheme.headlineMedium?.copyWith(fontFamily:'Jakarta',fontWeight:FontWeight.w800,letterSpacing:-1.1),headlineSmall:base.textTheme.headlineSmall?.copyWith(fontFamily:'Jakarta',fontWeight:FontWeight.w700,letterSpacing:-.6),titleLarge:base.textTheme.titleLarge?.copyWith(fontFamily:'Jakarta',fontWeight:FontWeight.w700,letterSpacing:-.5),titleMedium:base.textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800),bodyMedium:base.textTheme.bodyMedium?.copyWith(height:1.5,fontWeight:FontWeight.w500),labelLarge:base.textTheme.labelLarge?.copyWith(fontWeight:FontWeight.w700)),
       cardTheme:CardThemeData(color:scheme.surface,elevation:1,shadowColor:const Color(0x220f1b2d),margin:EdgeInsets.zero,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(24),side:BorderSide(color:scheme.outlineVariant))),
@@ -129,17 +129,22 @@ class ProgressOrbit extends CustomPainter{
   @override bool shouldRepaint(covariant ProgressOrbit old)=>old.fraction!=fraction;
 }
 class CareNav extends StatelessWidget {
-  final int selected;final ValueChanged<int> onChange;
-  const CareNav({super.key,required this.selected,required this.onChange});
+  final int selected;final ValueChanged<int> onChange;final VoidCallback? onAdd;
+  const CareNav({super.key,required this.selected,required this.onChange,this.onAdd});
   static const labels=['Today','Meds','Safety','Library','More'];
   static const icons=[Icons.home_outlined,Icons.medication_outlined,Icons.shield_outlined,Icons.menu_book_outlined,Icons.grid_view_rounded];
   static const active=[Icons.home_rounded,Icons.medication_rounded,Icons.shield_rounded,Icons.menu_book_rounded,Icons.grid_view_rounded];
   @override Widget build(BuildContext context){
     final c=Theme.of(context).colorScheme;
-    return SafeArea(top:false,child:Container(padding:const EdgeInsets.fromLTRB(12,8,12,8),decoration:BoxDecoration(color:c.surface,border:Border(top:BorderSide(color:c.outlineVariant)),boxShadow:const [BoxShadow(color:Color(0x11072e55),blurRadius:20,offset:Offset(0,-5))]),child:Row(children:List.generate(5,(i)=>Expanded(child:Semantics(selected:selected==i,button:true,label:tr(context,labels[i]),child:MotionSurface(onTap:()=>onChange(i),child:Padding(padding:const EdgeInsets.symmetric(vertical:6),child:Column(mainAxisSize:MainAxisSize.min,children:[
-      AnimatedContainer(duration:MotionCore.duration(context),curve:Curves.easeOutCubic,width:selected==i?48:38,height:32,decoration:BoxDecoration(borderRadius:BorderRadius.circular(13),color:selected==i?c.primaryContainer:Colors.transparent),child:AnimatedSwitcher(duration:MotionCore.duration(context,170),child:Icon(selected==i?active[i]:icons[i],key:ValueKey(selected==i),color:selected==i?c.primary:c.onSurfaceVariant,size:23))),
-      const SizedBox(height:4),CareText(labels[i],maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:11,fontWeight:selected==i?FontWeight.w800:FontWeight.w600,color:selected==i?c.primary:c.onSurfaceVariant))
-    ])))))))));
+    Widget nav(int i)=>Expanded(child:Semantics(selected:selected==i,button:true,label:tr(context,labels[i]),child:MotionSurface(onTap:()=>onChange(i),child:Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Column(mainAxisSize:MainAxisSize.min,children:[
+      AnimatedContainer(duration:MotionCore.duration(context,220),curve:Curves.easeOutCubic,width:selected==i?44:35,height:32,decoration:BoxDecoration(borderRadius:BorderRadius.circular(12),color:selected==i?c.primaryContainer:Colors.transparent),child:AnimatedSwitcher(duration:MotionCore.duration(context,170),child:Icon(selected==i?active[i]:icons[i],key:ValueKey(selected==i),color:selected==i?c.primary:c.onSurfaceVariant,size:22))),
+      const SizedBox(height:4),CareText(labels[i],maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:10,fontWeight:selected==i?FontWeight.w800:FontWeight.w600,color:selected==i?c.primary:c.onSurfaceVariant))
+    ])))));
+    return SafeArea(top:false,child:Container(padding:const EdgeInsets.fromLTRB(7,7,7,6),decoration:BoxDecoration(color:c.surface,border:Border(top:BorderSide(color:c.outlineVariant)),boxShadow:const [BoxShadow(color:Color(0x22072e55),blurRadius:20,offset:Offset(0,-5))]),child:Row(children:[
+      nav(0),nav(1),
+      if(onAdd!=null)Expanded(child:Semantics(button:true,label:'Add medicine',child:MotionSurface(onTap:onAdd!,radius:BorderRadius.circular(24),child:Padding(padding:const EdgeInsets.symmetric(horizontal:3),child:Column(mainAxisSize:MainAxisSize.min,children:[Container(width:44,height:44,decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xff1a63d8),Color(0xff0b3f9e)]),borderRadius:BorderRadius.circular(17),boxShadow:const [BoxShadow(color:Color(0x551559c9),blurRadius:10,offset:Offset(0,3))]),child:const Icon(Icons.add_rounded,color:Colors.white,size:28)),const SizedBox(height:2),const CareText('Add',style:TextStyle(fontSize:10,fontWeight:FontWeight.bold))]))))),
+      nav(2),nav(3),nav(4)
+    ])));
   }
 }
 class QuickAction extends StatelessWidget{

@@ -20,6 +20,9 @@ for folder,name,weights in [('manrope','Manrope',[400,500,600,700,800]),('plusja
         instance.save(fonts/f'{name}-{weight}.ttf')
         font.close()
     vf.unlink()
+base='https://raw.githubusercontent.com/google/fonts/main/ofl/atkinsonhyperlegible/'
+for name in ['AtkinsonHyperlegible-Regular.ttf','AtkinsonHyperlegible-Bold.ttf','OFL.txt']:
+    urllib.request.urlretrieve(base+name,fonts/('Atkinson-OFL.txt' if name=='OFL.txt' else name))
 res=root/'android/app/src/main/res'
 if res.exists():
     svg=(assets/'continuum.svg').read_text()
