@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:xml/xml.dart';
 import 'glass.dart';
+import 'label_metadata.dart';
 import 'package:flutter/material.dart';
 import 'language.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -133,8 +134,8 @@ Future<OfficialLabel> loadOfficialLabel(String id)async{
 }
 
 class LabelDetailPage extends StatefulWidget{
-  final String title,setId,published;final Uri source;
-  const LabelDetailPage({super.key,required this.title,required this.setId,required this.published,required this.source});
+  final String title,setId,published;final Uri source;final bool startOffline;
+  const LabelDetailPage({super.key,required this.title,required this.setId,required this.published,required this.source,this.startOffline=false});
   @override State<LabelDetailPage> createState()=>_LabelDetailPageState();
 }
 class _LabelDetailPageState extends State<LabelDetailPage>{
@@ -142,9 +143,9 @@ class _LabelDetailPageState extends State<LabelDetailPage>{
   static const cacheKey='offline_labels_v1';
   Future<List<Map<String,dynamic>>> cache()async{final prefs=await SharedPreferences.getInstance();final raw=await RecordStore.readTool(prefs,cacheKey);return (jsonDecode(raw) as List).map((v)=>Map<String,dynamic>.from(v as Map)).toList();}
   Future<OfficialLabel> offline()async{final rows=await cache();final row=rows.firstWhere((r)=>r['setid']==widget.setId);final sections=(row['sections'] as Map).map((k,v)=>MapEntry(k as String,List<String>.from(v as List)));return OfficialLabel(row['effective'] as String,sections,savedAt:row['savedAt'] as String,sourceName:row['sourceName'] as String? ?? 'openFDA',titles:Map<String,String>.from(row['titles'] as Map? ?? {}));}
-  Future<void> saveOffline(OfficialLabel data)async{if(cacheBusy)return;setState(()=>cacheBusy=true);try{final rows=await cache();rows.removeWhere((r)=>r['setid']==widget.setId);rows.insert(0,{'setid':widget.setId,'effective':data.effective,'sections':data.sections,'sourceName':data.sourceName,'titles':data.titles,'savedAt':DateTime.now().toIso8601String()});if(rows.length>8)rows.removeRange(8,rows.length);final raw=jsonEncode(rows);if(utf8.encode(raw).length>900000)throw StateError('Cache full');await RecordStore.writeTool(cacheKey,raw);if(mounted)careToast(context,'Offline copy saved');}catch(_){if(mounted)careToast(context,'Could not save offline copy. Storage limit may be reached.',error:true);}finally{if(mounted)setState(()=>cacheBusy=false);}}
+  Future<void> saveOffline(OfficialLabel data)async{if(cacheBusy)return;setState(()=>cacheBusy=true);try{final rows=await cache();rows.removeWhere((r)=>r['setid']==widget.setId);rows.insert(0,{'setid':widget.setId,'title':widget.title,'published':widget.published,'effective':data.effective,'sections':data.sections,'sourceName':data.sourceName,'titles':data.titles,'savedAt':DateTime.now().toIso8601String()});if(rows.length>8)rows.removeRange(8,rows.length);final raw=jsonEncode(rows);if(utf8.encode(raw).length>900000)throw StateError('Cache full');await RecordStore.writeTool(cacheKey,raw);if(mounted)careToast(context,'Offline copy saved');}catch(_){if(mounted)careToast(context,'Could not save offline copy. Storage limit may be reached.',error:true);}finally{if(mounted)setState(()=>cacheBusy=false);}}
   Future<void> removeOffline()async{if(cacheBusy)return;setState(()=>cacheBusy=true);try{final rows=await cache();rows.removeWhere((r)=>r['setid']==widget.setId);await RecordStore.writeTool(cacheKey,jsonEncode(rows));if(mounted){careToast(context,'Offline copy removed');setState(()=>request=loadOfficialLabel(widget.setId));}}catch(_){if(mounted)careToast(context,'Could not remove copy.',error:true);}finally{if(mounted)setState(()=>cacheBusy=false);}}
-  @override void initState(){super.initState();request=loadOfficialLabel(widget.setId);}
+  @override void initState(){super.initState();request=widget.startOffline?offline():loadOfficialLabel(widget.setId);}
   Future<void> openSource()async{try{if(!await launchUrl(widget.source,mode:LaunchMode.externalApplication))throw StateError('Unavailable');}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Could not open full label.')));}}
   @override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const CareText('Official label reader')),body:SafeArea(child:ListView(padding:const EdgeInsets.all(18),children:[
     SectionHero(eyebrow:'KNOWLEDGECORE',title:widget.title,subtitle:'DailyMed search result • ${widget.published}',icon:Icons.menu_book_outlined),
@@ -152,6 +153,7 @@ class _LabelDetailPageState extends State<LabelDetailPage>{
     const Text('US product labeling for education only. Confirm the exact product, route, strength and local instructions with a pharmacist. Do not use this reader to choose or change a dose.'),
     const SizedBox(height:10),FilledButton.icon(onPressed:openSource,icon:const Icon(Icons.open_in_new),label:const CareText('Open complete DailyMed label')),
     Wrap(spacing:8,children:[OutlinedButton.icon(onPressed:cacheBusy?null:()=>setState(()=>request=offline()),icon:const Icon(Icons.offline_pin_outlined),label:const CareText('View offline copy')),TextButton(onPressed:cacheBusy?null:()=>setState(()=>request=loadOfficialLabel(widget.setId)),child:const CareText('Refresh from source'))]),
+    OutlinedButton.icon(onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>LabelMetadataPage(id:widget.setId))),icon:const Icon(Icons.history),label:const Text('Product codes and label history')),
     const SizedBox(height:14),
     FutureBuilder<OfficialLabel>(future:request,builder:(context,snapshot){
       if(snapshot.connectionState!=ConnectionState.done)return const Card(child:Padding(padding:EdgeInsets.all(20),child:LoadingSkeleton(label:'Retrieving official label sections')));

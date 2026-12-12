@@ -24,7 +24,7 @@ class _CommandCenterState extends State<CommandCenter>{
  void choose(AppDestination item)=>Navigator.pop(context,item);
  @override Widget build(BuildContext context){
  final list=widget.destinations.where((e)=>e.matches(query)).toList();
- return SafeArea(child:Padding(padding:EdgeInsets.fromLTRB(16,8,16,MediaQuery.viewInsetsOf(context).bottom+12),child:SizedBox(height:MediaQuery.sizeOf(context).height*.55,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+ return SafeArea(child:Padding(padding:EdgeInsets.fromLTRB(16,8,16,MediaQuery.viewInsetsOf(context).bottom+12),child:SizedBox(height:(MediaQuery.sizeOf(context).height-MediaQuery.viewInsetsOf(context).bottom-110).clamp(160.0,MediaQuery.sizeOf(context).height*.72).toDouble(),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
  Text('Find anything',style:Theme.of(context).textTheme.headlineSmall),
  const SizedBox(height:8),
  TextField(controller:controller,onChanged:(v)=>setState(()=>query=v),textInputAction:TextInputAction.search,onSubmitted:(_){if(list.length==1)choose(list.first);},decoration:InputDecoration(prefixIcon:const Icon(Icons.search),hintText:'Search app tools',suffixIcon:IconButton(tooltip:'Clear search',icon:const Icon(Icons.clear),onPressed:(){controller.clear();setState(()=>query='');}))),

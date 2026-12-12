@@ -9,6 +9,7 @@ import 'experience.dart';
 import 'privacy.dart';
 import 'motion.dart';
 import 'reference_names.dart';
+import 'offline_library.dart';
 
 class LabelResult {
  final String title,setId,published;
@@ -101,6 +102,7 @@ class _KnowledgeSearchState extends State<KnowledgeSearch>{
  Wrap(spacing:8,runSpacing:8,children:[FilledButton.icon(onPressed:loading?null:()=>search(browseNames:true),icon:const Icon(Icons.search),label:const CareText('Find names')),OutlinedButton(onPressed:loading?null:()=>search(browseNames:false),child:const CareText('Find labels')),TextButton(onPressed:loading?null:(){query.clear();search(browseNames:true,name:'');},child:const CareText('Browse all'))]),
  const SizedBox(height:8),
  OutlinedButton.icon(onPressed:loading?null:()async{final name=await showModalBottomSheet<String>(context:context,isScrollControlled:true,useSafeArea:true,builder:(_)=>const ReferenceNames());if(name!=null&&mounted){query.text=name;setState(()=>type='both');await search(browseNames:true,name:name);}},icon:const Icon(Icons.list_alt_rounded),label:const Text('139 quick-search names')),
+ OutlinedButton.icon(onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const OfflineLibrary())),icon:const Icon(Icons.offline_pin_outlined),label:const Text('Offline library')),
  TextButton.icon(onPressed:()=>setState(()=>showSaved=!showSaved),icon:Icon(showSaved?Icons.search:Icons.bookmark_outline),label:Text(showSaved?'Back to results':'Saved references (${saved.length})')),
  if(savedError)const Text('Saved references could not be loaded. Saving is disabled.'),
  if(loading&&!showSaved)const LoadingSkeleton(),

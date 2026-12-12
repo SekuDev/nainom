@@ -25,7 +25,7 @@ class _KapGuideState extends State<KapGuide>{
  Row(children:[for(var i=0;i<3;i++)Expanded(child:Semantics(selected:selected==i,button:true,label:titles[i],child:MotionSurface(onTap:(){if(selected!=i){setState(()=>selected=i);HapticFeedback.selectionClick();}},child:Padding(padding:const EdgeInsets.symmetric(vertical:10),child:Icon(icons[i],color:c.onPrimaryContainer)))) )])
  ])),
  const SizedBox(height:12),
- AnimatedSize(duration:MotionCore.duration(context,240),alignment:Alignment.topLeft,child:Column(key:ValueKey(selected),crossAxisAlignment:CrossAxisAlignment.start,children:[Text(titles[selected],style:Theme.of(context).textTheme.titleMedium),const SizedBox(height:5),Text(descriptions[selected])])),
+ Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(titles[selected],style:Theme.of(context).textTheme.titleMedium),const SizedBox(height:5),Text(descriptions[selected])]),
  const SizedBox(height:12),
  FilledButton.icon(onPressed:actions[selected],icon:Icon(icons[selected]),label:Text(titles[selected]))
  ]));
