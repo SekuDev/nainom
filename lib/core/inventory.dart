@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'language.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'design.dart';
 import 'privacy.dart';
@@ -37,7 +38,7 @@ class _InventoryPageState extends State<InventoryPage>{
     const SizedBox(height:14),
     if(busy)const LinearProgressIndicator(),
     if(failed)const Text('Inventory could not be loaded. Changes are disabled.'),
-    FilledButton.icon(onPressed:busy||failed?null:()=>edit(),icon:const Icon(Icons.add),label:const Text('Add stock item')),
+    FilledButton.icon(onPressed:busy||failed?null:()=>edit(),icon:const Icon(Icons.add),label:const CareText('Add stock item')),
     const SizedBox(height:14),
     if(items.isEmpty&&!busy)const EmptyPanel(icon:Icons.inventory_2_outlined,title:'No stock entries',subtitle:'Add a test item to track supply.'),
     for(final item in items)Padding(padding:const EdgeInsets.only(bottom:12),child:Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -45,7 +46,7 @@ class _InventoryPageState extends State<InventoryPage>{
       Text('${item.quantity} ${item.unit}',style:Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight:FontWeight.bold)),
       Text('Refill threshold: ${item.threshold} • Expiry: ${item.expiry.isEmpty?'Not recorded':item.expiry}'),
       if(item.low)const Text('Recorded stock is at or below your refill threshold. Review your supply.'),
-      Wrap(spacing:8,children:[OutlinedButton.icon(onPressed:busy||failed?null:()=>edit(item),icon:const Icon(Icons.edit_outlined),label:const Text('Edit')),TextButton(onPressed:busy||failed?null:()async{final yes=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('Remove this stock entry?'),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Remove'))]));if(yes==true&&mounted)await persist(items.where((i)=>i.id!=item.id).toList());},child:const Text('Remove'))])
+      Wrap(spacing:8,children:[OutlinedButton.icon(onPressed:busy||failed?null:()=>edit(item),icon:const Icon(Icons.edit_outlined),label:const CareText('Edit')),TextButton(onPressed:busy||failed?null:()async{final yes=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('Remove this stock entry?'),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const CareText('Cancel')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const CareText('Remove'))]));if(yes==true&&mounted)await persist(items.where((i)=>i.id!=item.id).toList());},child:const CareText('Remove'))])
     ]))))
   ]);
 }
@@ -67,6 +68,6 @@ class _InventoryEditorState extends State<InventoryEditor>{
     const SizedBox(height:10),TextFormField(controller:unit,decoration:const InputDecoration(labelText:'Unit (e.g. tablets, bottles)'),validator:(v)=>v==null||v.trim().isEmpty?'Enter a unit':null),
     const SizedBox(height:10),TextFormField(controller:threshold,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Refill threshold'),validator:number),
     const SizedBox(height:10),TextFormField(controller:expiry,readOnly:true,decoration:InputDecoration(labelText:'Expiry (optional)',suffixIcon:IconButton(tooltip:'Clear expiry',onPressed:expiry.clear,icon:const Icon(Icons.close))),onTap:()async{final d=await showDatePicker(context:context,initialDate:DateTime.tryParse(expiry.text)??DateTime.now(),firstDate:DateTime(2020),lastDate:DateTime(2100));if(d!=null&&mounted)expiry.text='${d.year}-${d.month.toString().padLeft(2,'0')}-${d.day.toString().padLeft(2,'0')}';}),
-    const SizedBox(height:14),FilledButton(onPressed:(){if(form.currentState!.validate())Navigator.pop(context,InventoryItem(id:widget.item?.id??DateTime.now().microsecondsSinceEpoch.toString(),name:name.text.trim(),quantity:int.parse(quantity.text),threshold:int.parse(threshold.text),unit:unit.text.trim(),expiry:expiry.text));},child:const Text('Save stock'))
+    const SizedBox(height:14),FilledButton(onPressed:(){if(form.currentState!.validate())Navigator.pop(context,InventoryItem(id:widget.item?.id??DateTime.now().microsecondsSinceEpoch.toString(),name:name.text.trim(),quantity:int.parse(quantity.text),threshold:int.parse(threshold.text),unit:unit.text.trim(),expiry:expiry.text));},child:const CareText('Save stock'))
   ]))));
 }

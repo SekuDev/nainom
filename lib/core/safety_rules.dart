@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'language.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class LabelRule {
@@ -34,7 +35,7 @@ class SafetyRulePanel extends StatelessWidget{
  final matches=reviewLabelRules(ingredients);
  final scheme=Theme.of(context).colorScheme;
  return Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
- Text('Label-based interaction review',style:Theme.of(context).textTheme.titleLarge),
+ CareText('Label-based interaction review',style:Theme.of(context).textTheme.titleLarge),
  const SizedBox(height:6),
  Text('Checks ${labelRules.length} selected pairs against entered generic ingredient names. It does not account for all brands, doses, timing, conditions or interactions.'),
  const SizedBox(height:10),
@@ -44,7 +45,7 @@ class SafetyRulePanel extends StatelessWidget{
  Text(r.level,style:TextStyle(fontWeight:FontWeight.w700,color:scheme.onErrorContainer)),
  Text(r.reason,style:TextStyle(color:scheme.onErrorContainer)),
  const Text('Contact a pharmacist or prescriber promptly for advice before using the combination. Do not independently stop or change prescribed treatment.'),
- TextButton.icon(onPressed:()async{try{if(!await launchUrl(r.source,mode:LaunchMode.externalApplication))throw StateError('Unavailable');}catch(_){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Source could not be opened.')));}},icon:const Icon(Icons.open_in_new),label:const Text('Read source label'))
+ TextButton.icon(onPressed:()async{try{if(!await launchUrl(r.source,mode:LaunchMode.externalApplication))throw StateError('Unavailable');}catch(_){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Source could not be opened.')));}},icon:const Icon(Icons.open_in_new),label:const CareText('Read source label'))
  ]))),
  const SizedBox(height:8),const Text('Source: selected US DailyMed labels reviewed December 12, 2026. Rules are not independently clinically validated. A pharmacist should review the complete medication list.')
  ])));

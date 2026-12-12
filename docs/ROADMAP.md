@@ -42,3 +42,5 @@ Actual screen integrations: cold-start timeline, parallax-like orbit graphics, 3
 ## 1.3
 - Native photo-based OCR, editable text only, no automatic prescription import.
 - Separate family notification namespace, opt-in switch, private generic notification content, exact-alarm permission support and approximate fallback. Physical Android testing remains required.
+
+- Filipino UI navigation and selected control strings, offline official-label snapshots with explicit stale notices, optional owner-supplied production signing. Full Filipino clinical translation, complete national registry ingestion and independent security/medical testing remain unresolved.

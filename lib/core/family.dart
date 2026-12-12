@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'language.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'medication.dart';
 import 'privacy.dart';
@@ -40,13 +41,13 @@ class _FamilyPageState extends State<FamilyPage>{
  }
  Future<void> create()async{
  String value='';
- final name=await showDialog<String>(context:context,builder:(c)=>AlertDialog(title:const Text('New sample profile'),content:TextField(maxLength:40,onChanged:(v)=>value=v,decoration:const InputDecoration(labelText:'Profile nickname')),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(c,value.trim()),child:const Text('Create'))]));
+ final name=await showDialog<String>(context:context,builder:(c)=>AlertDialog(title:const Text('New sample profile'),content:TextField(maxLength:40,onChanged:(v)=>value=v,decoration:const InputDecoration(labelText:'Profile nickname')),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const CareText('Cancel')),FilledButton(onPressed:()=>Navigator.pop(c,value.trim()),child:const Text('Create'))]));
  if(name==null||name.isEmpty||!mounted)return;
  final p=FamilyProfile(DateTime.now().microsecondsSinceEpoch.toString(),name,[],{});
  await persist([...profiles,p],selection:p.id);
  }
  Future<void> update(FamilyProfile profile)async=>persist(profiles.map((p)=>p.id==profile.id?profile:p).toList());
- Future<bool> confirm(String title,String body)async=>await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:Text(title),content:Text(body),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Confirm'))]))??false;
+ Future<bool> confirm(String title,String body)async=>await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:Text(title),content:Text(body),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const CareText('Cancel')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const CareText('Confirm'))]))??false;
  Future<void> edit(FamilyProfile p,[Medication? m])async{
  final items=await widget.editSchedules(context,m);
  if(items==null||!mounted)return;
@@ -59,19 +60,19 @@ class _FamilyPageState extends State<FamilyPage>{
  final profile=chosen;
  final today=DateTime.now();
  return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
- Text('Family profiles',style:Theme.of(context).textTheme.headlineMedium),
+ CareText('Family profiles',style:Theme.of(context).textTheme.headlineMedium),
  const SizedBox(height:8),const Text('Separate sample schedules and dose logs on this device. Optional reminders contain no names. No records are shared.'),
  const SizedBox(height:16),
- SwitchListTile(title:const Text('Family reminders'),subtitle:const Text('Delivery may be delayed or fail. Keep your usual reminders.'),value:reminders,onChanged:busy||failed?null:setReminders),if(busy)const LinearProgressIndicator(),if(failed)const Text('Family records could not be loaded. Changes are disabled.'),
+ SwitchListTile(title:const CareText('Family reminders'),subtitle:const Text('Delivery may be delayed or fail. Keep your usual reminders.'),value:reminders,onChanged:busy||failed?null:setReminders),if(busy)const LinearProgressIndicator(),if(failed)const Text('Family records could not be loaded. Changes are disabled.'),
  Wrap(spacing:10,runSpacing:10,children:[
  for(final p in profiles)Semantics(selected:p.id==selected,button:true,child:InkWell(borderRadius:BorderRadius.circular(24),onTap:busy?null:()=>setState(()=>selected=p.id),child:AnimatedContainer(duration:MotionCore.duration(context),padding:const EdgeInsets.all(12),decoration:BoxDecoration(color:p.id==selected?c.primaryContainer:c.surface,border:Border.all(color:p.id==selected?c.primary:c.outlineVariant),borderRadius:BorderRadius.circular(24)),child:Column(mainAxisSize:MainAxisSize.min,children:[CircleAvatar(backgroundColor:c.primaryContainer,foregroundColor:c.onPrimaryContainer,child:Text(p.name.characters.first.toUpperCase())),const SizedBox(height:7),Text(p.name)])))),
- OutlinedButton.icon(onPressed:busy||failed||profiles.length>=12?null:create,icon:const Icon(Icons.person_add_alt_1),label:const Text('Add profile'))]),
+ OutlinedButton.icon(onPressed:busy||failed||profiles.length>=12?null:create,icon:const Icon(Icons.person_add_alt_1),label:const CareText('Add profile'))]),
  const SizedBox(height:18),
  if(profile!=null)...[
  Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
  Text(profile.name,style:Theme.of(context).textTheme.titleLarge),const SizedBox(height:8),Text('${profile.schedules.length} separate schedule entries'),
- FilledButton.icon(onPressed:busy||failed?null:()=>edit(profile),icon:const Icon(Icons.add),label:const Text('Add schedule')),
- TextButton(onPressed:busy||failed?null:()async{if(await confirm('Remove profile?','All sample schedules and logs for this profile will be deleted.')&&mounted)await persist(profiles.where((p)=>p.id!=profile.id).toList());},child:const Text('Remove profile'))
+ FilledButton.icon(onPressed:busy||failed?null:()=>edit(profile),icon:const Icon(Icons.add),label:const CareText('Add schedule')),
+ TextButton(onPressed:busy||failed?null:()async{if(await confirm('Remove profile?','All sample schedules and logs for this profile will be deleted.')&&mounted)await persist(profiles.where((p)=>p.id!=profile.id).toList());},child:const CareText('Remove profile'))
  ]))),
  const SizedBox(height:12),
  for(final m in profile.schedules)Padding(padding:const EdgeInsets.only(bottom:8),child:Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -79,8 +80,8 @@ class _FamilyPageState extends State<FamilyPage>{
  Text(m.dueOn(today)?'Scheduled today':'Not scheduled today'),
  Wrap(spacing:6,children:[
  OutlinedButton(onPressed:busy||failed||!m.dueOn(today)?null:()async{final key=m.doseKey(today);final undo=profile.logged.contains(key);if(await confirm(undo?'Undo record?':'Record a dose?',undo?'Remove the record only. This does not mean another dose is needed.':'Confirm only an already taken sample dose.')&&mounted){final log={...profile.logged};if(undo){log.remove(key);}else{log.add(key);}await update(FamilyProfile(profile.id,profile.name,profile.schedules,log));}},child:Text(profile.logged.contains(m.doseKey(today))?'Undo record':'Record dose')),
- TextButton(onPressed:busy||failed?null:()=>edit(profile,m),child:const Text('Edit')),
- TextButton(onPressed:busy||failed?null:()async{if(await confirm('Remove schedule?','This removes only this profile schedule.')&&mounted)await update(FamilyProfile(profile.id,profile.name,profile.schedules.where((s)=>s.id!=m.id).toList(),profile.logged));},child:const Text('Remove'))
+ TextButton(onPressed:busy||failed?null:()=>edit(profile,m),child:const CareText('Edit')),
+ TextButton(onPressed:busy||failed?null:()async{if(await confirm('Remove schedule?','This removes only this profile schedule.')&&mounted)await update(FamilyProfile(profile.id,profile.name,profile.schedules.where((s)=>s.id!=m.id).toList(),profile.logged));},child:const CareText('Remove'))
  ])
  ]))))
  ]else const Text('Select a profile to see its own schedule.')

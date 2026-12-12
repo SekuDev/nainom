@@ -1,0 +1,3 @@
+# Android release signing
+The default GitHub Actions build remains development-signed even in release compilation mode.
+For an owner-controlled distribution key, create and securely back up a keystore locally, then configure the repository Actions secrets NAINOM_KEYSTORE_BASE64, NAINOM_STORE_PASSWORD, NAINOM_KEY_ALIAS, NAINOM_KEY_PASSWORD. Do not paste them into chat or commit them. A missing or incomplete key must not be described as production signed. Verify the final APK certificate with apksigner and retain the key for future upgrades. Switching certificates requires uninstalling a prior differently signed app and can delete its data.

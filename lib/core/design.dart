@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'language.dart';
 import 'motion.dart';
 import 'experience.dart';
 
@@ -29,7 +30,7 @@ class BrandHeader extends StatelessWidget {
 class SectionHero extends StatelessWidget {
   final String eyebrow,title,subtitle; final IconData icon;
   const SectionHero({super.key,required this.eyebrow,required this.title,required this.subtitle,required this.icon});
-  @override Widget build(BuildContext context)=>Container(clipBehavior:Clip.antiAlias,decoration:BoxDecoration(borderRadius:BorderRadius.circular(26),gradient:const LinearGradient(colors:[Azure.deep,Azure.blue,Color(0xff128dc9)],begin:Alignment.topLeft,end:Alignment.bottomRight)),child:Stack(children:[const Positioned(right:-22,top:-44,child:OrbitDecoration()),Padding(padding:const EdgeInsets.all(22),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(children:[Icon(icon,color:Colors.white,size:20),const SizedBox(width:8),Expanded(child:Text(eyebrow,style:const TextStyle(color:Color(0xffd5efff),fontSize:12,fontWeight:FontWeight.w700,letterSpacing:1.6)))]),const SizedBox(height:14),Text(title,style:const TextStyle(color:Colors.white,fontSize:27,fontWeight:FontWeight.w800,height:1.12,letterSpacing:-.7)),const SizedBox(height:9),Text(subtitle,style:const TextStyle(color:Color(0xffedf8ff),height:1.35))]))]));
+  @override Widget build(BuildContext context)=>Container(clipBehavior:Clip.antiAlias,decoration:BoxDecoration(borderRadius:BorderRadius.circular(26),gradient:const LinearGradient(colors:[Azure.deep,Azure.blue,Color(0xff128dc9)],begin:Alignment.topLeft,end:Alignment.bottomRight)),child:Stack(children:[const Positioned(right:-22,top:-44,child:OrbitDecoration()),Padding(padding:const EdgeInsets.all(22),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(children:[Icon(icon,color:Colors.white,size:20),const SizedBox(width:8),Expanded(child:CareText(eyebrow,style:const TextStyle(color:Color(0xffd5efff),fontSize:12,fontWeight:FontWeight.w700,letterSpacing:1.6)))]),const SizedBox(height:14),CareText(title,style:const TextStyle(color:Colors.white,fontSize:27,fontWeight:FontWeight.w800,height:1.12,letterSpacing:-.7)),const SizedBox(height:9),CareText(subtitle,style:const TextStyle(color:Color(0xffedf8ff),height:1.35))]))]));
 }
 class OrbitDecoration extends StatelessWidget {
   const OrbitDecoration({super.key});
@@ -38,7 +39,7 @@ class OrbitDecoration extends StatelessWidget {
 class EmptyPanel extends StatelessWidget {
   final IconData icon;final String title,subtitle;final String? action;final VoidCallback? onAction;
   const EmptyPanel({super.key,required this.icon,required this.title,required this.subtitle,this.action,this.onAction});
-  @override Widget build(BuildContext context)=>Card(child:Padding(padding:const EdgeInsets.all(24),child:Column(children:[Container(width:72,height:72,decoration:BoxDecoration(color:Theme.of(context).colorScheme.primaryContainer,borderRadius:BorderRadius.circular(24)),child:Icon(icon,size:36,color:Theme.of(context).colorScheme.onPrimaryContainer)),const SizedBox(height:14),Text(title,style:Theme.of(context).textTheme.titleLarge,textAlign:TextAlign.center),const SizedBox(height:7),Text(subtitle,textAlign:TextAlign.center),if(action!=null&&onAction!=null)...[const SizedBox(height:14),FilledButton.icon(onPressed:onAction,icon:const Icon(Icons.add),label:Text(action!))]])));
+  @override Widget build(BuildContext context)=>Card(child:Padding(padding:const EdgeInsets.all(24),child:Column(children:[Container(width:72,height:72,decoration:BoxDecoration(color:Theme.of(context).colorScheme.primaryContainer,borderRadius:BorderRadius.circular(24)),child:Icon(icon,size:36,color:Theme.of(context).colorScheme.onPrimaryContainer)),const SizedBox(height:14),Text(title,style:Theme.of(context).textTheme.titleLarge,textAlign:TextAlign.center),const SizedBox(height:7),Text(subtitle,textAlign:TextAlign.center),if(action!=null&&onAction!=null)...[const SizedBox(height:14),FilledButton.icon(onPressed:onAction,icon:const Icon(Icons.add),label:CareText(action!))]])));
 }
 class ToolTile extends StatelessWidget {
   final IconData icon;final String title,subtitle;final VoidCallback onTap;
@@ -54,7 +55,7 @@ class DateStrip extends StatelessWidget {
     return Card(child:Padding(padding:const EdgeInsets.fromLTRB(10,10,10,12),child:Column(children:[
       Row(children:[IconButton(tooltip:'Previous week',onPressed:()=>onChange(DateTime(selected.year,selected.month,selected.day-7)),icon:const Icon(Icons.chevron_left)),Expanded(child:Text(MaterialLocalizations.of(context).formatFullDate(selected),textAlign:TextAlign.center,style:const TextStyle(fontWeight:FontWeight.w700))),IconButton(tooltip:'Next week',onPressed:()=>onChange(DateTime(selected.year,selected.month,selected.day+7)),icon:const Icon(Icons.chevron_right))]),
       Row(children:List.generate(7,(i){final day=DateTime(first.year,first.month,first.day+i);final active=day.day==selected.day&&day.month==selected.month&&day.year==selected.year;return Expanded(child:Semantics(selected:active,button:true,label:MaterialLocalizations.of(context).formatFullDate(day),child:InkWell(borderRadius:BorderRadius.circular(14),onTap:()=>onChange(day),child:AnimatedContainer(duration:MotionCore.duration(context),margin:const EdgeInsets.symmetric(horizontal:2),padding:const EdgeInsets.symmetric(vertical:9),decoration:BoxDecoration(color:active?scheme.primary:scheme.surface,borderRadius:BorderRadius.circular(14)),child:Column(children:[Text(['M','T','W','T','F','S','S'][i],style:TextStyle(fontSize:11,color:active?scheme.onPrimary:scheme.onSurface)),const SizedBox(height:5),Text('${day.day}',style:TextStyle(fontWeight:FontWeight.w800,color:active?scheme.onPrimary:scheme.onSurface))])))));})),
-      TextButton(onPressed:()=>onChange(DateTime.now()),child:const Text('Return to today'))
+      TextButton(onPressed:()=>onChange(DateTime.now()),child:const CareText('Return to today'))
     ])));
   }
 }
@@ -106,10 +107,10 @@ class DailyHero extends StatelessWidget {
       Padding(padding:const EdgeInsets.all(22),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Row(children:[const Icon(Icons.calendar_today_outlined,size:15,color:Color(0xffbfeaff)),const SizedBox(width:7),Expanded(child:Text(day,style:const TextStyle(color:Color(0xffd9f2ff),fontSize:12,fontWeight:FontWeight.w700)))]),
         const SizedBox(height:20),
-        Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Daily record',style:TextStyle(color:Color(0xffe0f3ff),fontSize:13,fontWeight:FontWeight.w700)),MotionValue(value:'$done / $total',style:const TextStyle(fontFamily:'Jakarta',color:Colors.white,fontSize:37,fontWeight:FontWeight.w800,letterSpacing:-1.8)),Text(total==0?'No doses scheduled':'Doses logged',style:const TextStyle(color:Colors.white,fontSize:13))])),const SizedBox(width:12),
+        Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const CareText('Daily record',style:TextStyle(color:Color(0xffe0f3ff),fontSize:13,fontWeight:FontWeight.w700)),MotionValue(value:'$done / $total',style:const TextStyle(fontFamily:'Jakarta',color:Colors.white,fontSize:37,fontWeight:FontWeight.w800,letterSpacing:-1.8)),CareText(total==0?'No doses scheduled':'Doses logged',style:const TextStyle(color:Colors.white,fontSize:13))])),const SizedBox(width:12),
         SizedBox(width:90,height:90,child:TweenAnimationBuilder<double>(tween:Tween(end:progress),duration:MotionCore.duration(context,650),curve:Curves.easeOutCubic,builder:(_,v,__)=>Stack(alignment:Alignment.center,children:[CustomPaint(size:const Size(90,90),painter:ProgressOrbit(v)),Text(total==0?'—':'${(v*100).round()}%',style:const TextStyle(color:Colors.white,fontSize:20,fontWeight:FontWeight.w800))]))) ]),
         const SizedBox(height:22),
-        Container(padding:const EdgeInsets.all(13),decoration:BoxDecoration(color:const Color(0x22ffffff),borderRadius:BorderRadius.circular(18),border:Border.all(color:Colors.white24)),child:Row(children:[const Icon(Icons.schedule_rounded,color:Colors.white,size:22),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(remaining==0?'Schedule overview':'Next unlogged entry',style:const TextStyle(color:Color(0xffdcf1ff),fontSize:11,fontWeight:FontWeight.w600)),Text(next,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800),maxLines:2,overflow:TextOverflow.ellipsis)]))]))
+        Container(padding:const EdgeInsets.all(13),decoration:BoxDecoration(color:const Color(0x22ffffff),borderRadius:BorderRadius.circular(18),border:Border.all(color:Colors.white24)),child:Row(children:[const Icon(Icons.schedule_rounded,color:Colors.white,size:22),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[CareText(remaining==0?'Schedule overview':'Next unlogged entry',style:const TextStyle(color:Color(0xffdcf1ff),fontSize:11,fontWeight:FontWeight.w600)),Text(next,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800),maxLines:2,overflow:TextOverflow.ellipsis)]))]))
       ]))
     ]));
   }
@@ -134,9 +135,9 @@ class CareNav extends StatelessWidget {
   static const active=[Icons.home_rounded,Icons.medication_rounded,Icons.shield_rounded,Icons.menu_book_rounded,Icons.grid_view_rounded];
   @override Widget build(BuildContext context){
     final c=Theme.of(context).colorScheme;
-    return SafeArea(top:false,child:Container(padding:const EdgeInsets.fromLTRB(12,8,12,8),decoration:BoxDecoration(color:c.surface,border:Border(top:BorderSide(color:c.outlineVariant)),boxShadow:const [BoxShadow(color:Color(0x11072e55),blurRadius:20,offset:Offset(0,-5))]),child:Row(children:List.generate(5,(i)=>Expanded(child:Semantics(selected:selected==i,button:true,label:labels[i],child:MotionSurface(onTap:()=>onChange(i),child:Padding(padding:const EdgeInsets.symmetric(vertical:6),child:Column(mainAxisSize:MainAxisSize.min,children:[
+    return SafeArea(top:false,child:Container(padding:const EdgeInsets.fromLTRB(12,8,12,8),decoration:BoxDecoration(color:c.surface,border:Border(top:BorderSide(color:c.outlineVariant)),boxShadow:const [BoxShadow(color:Color(0x11072e55),blurRadius:20,offset:Offset(0,-5))]),child:Row(children:List.generate(5,(i)=>Expanded(child:Semantics(selected:selected==i,button:true,label:tr(context,labels[i]),child:MotionSurface(onTap:()=>onChange(i),child:Padding(padding:const EdgeInsets.symmetric(vertical:6),child:Column(mainAxisSize:MainAxisSize.min,children:[
       AnimatedContainer(duration:MotionCore.duration(context),curve:Curves.easeOutCubic,width:selected==i?48:38,height:32,decoration:BoxDecoration(borderRadius:BorderRadius.circular(13),color:selected==i?c.primaryContainer:Colors.transparent),child:AnimatedSwitcher(duration:MotionCore.duration(context,170),child:Icon(selected==i?active[i]:icons[i],key:ValueKey(selected==i),color:selected==i?c.primary:c.onSurfaceVariant,size:23))),
-      const SizedBox(height:4),Text(labels[i],maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:11,fontWeight:selected==i?FontWeight.w800:FontWeight.w600,color:selected==i?c.primary:c.onSurfaceVariant))
+      const SizedBox(height:4),CareText(labels[i],maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:11,fontWeight:selected==i?FontWeight.w800:FontWeight.w600,color:selected==i?c.primary:c.onSurfaceVariant))
     ])))))))));
   }
 }
@@ -145,6 +146,6 @@ class QuickAction extends StatelessWidget{
   const QuickAction({super.key,required this.label,required this.icon,required this.onTap});
   @override Widget build(BuildContext context){
     final c=Theme.of(context).colorScheme;
-    return Entrance(child:Card(child:InkWell(borderRadius:BorderRadius.circular(24),onTap:onTap,child:Padding(padding:const EdgeInsets.symmetric(horizontal:7,vertical:15),child:Column(children:[Container(width:43,height:43,decoration:BoxDecoration(color:c.primaryContainer,borderRadius:BorderRadius.circular(15)),child:Icon(icon,color:c.onPrimaryContainer)),const SizedBox(height:8),Text(label,textAlign:TextAlign.center,style:Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight:FontWeight.w800))])))));
+    return Entrance(child:Card(child:InkWell(borderRadius:BorderRadius.circular(24),onTap:onTap,child:Padding(padding:const EdgeInsets.symmetric(horizontal:7,vertical:15),child:Column(children:[Container(width:43,height:43,decoration:BoxDecoration(color:c.primaryContainer,borderRadius:BorderRadius.circular(15)),child:Icon(icon,color:c.onPrimaryContainer)),const SizedBox(height:8),CareText(label,textAlign:TextAlign.center,style:Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight:FontWeight.w800))])))));
   }
 }

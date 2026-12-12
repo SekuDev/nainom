@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'language.dart';
 import 'package:flutter/services.dart';
 import 'motion.dart';
 
@@ -82,10 +83,10 @@ class _GuideWelcomeState extends State<GuideWelcome>{
   @override Widget build(BuildContext context){
     final c=Theme.of(context).colorScheme;
     return Card(child:Padding(padding:const EdgeInsets.all(20),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-      Text('Getting started',style:Theme.of(context).textTheme.titleLarge),const SizedBox(height:14),
+      CareText('Getting started',style:Theme.of(context).textTheme.titleLarge),const SizedBox(height:14),
       AnimatedSwitcher(duration:MotionCore.duration(context,240),child:Column(key:ValueKey(page),children:[Icon(icons[page],size:42,color:c.primary),const SizedBox(height:12),Text(titles[page],style:Theme.of(context).textTheme.titleMedium),const SizedBox(height:8),Text(details[page],textAlign:TextAlign.center)])),
       const SizedBox(height:16),Row(mainAxisAlignment:MainAxisAlignment.center,children:[for(var i=0;i<3;i++)AnimatedContainer(duration:MotionCore.duration(context),margin:const EdgeInsets.symmetric(horizontal:3),width:i==page?22:7,height:7,decoration:BoxDecoration(color:i==page?c.primary:c.outlineVariant,borderRadius:BorderRadius.circular(8)))]),
-      const SizedBox(height:12),Row(children:[TextButton(onPressed:page==0?null:()=>setState(()=>page--),child:const Text('Back')),const Spacer(),FilledButton(onPressed:()=>setState(()=>page=(page+1)%3),child:Text(page==2?'Start again':'Next'))])
+      const SizedBox(height:12),Row(children:[TextButton(onPressed:page==0?null:()=>setState(()=>page--),child:const CareText('Back')),const Spacer(),FilledButton(onPressed:()=>setState(()=>page=(page+1)%3),child:Text(page==2?'Start again':'Next'))])
     ])));
   }
 }
@@ -104,9 +105,9 @@ class _QuickMenuState extends State<QuickMenu>{
  final c=Theme.of(context).colorScheme;
  return Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.end,children:[
  AnimatedSize(duration:MotionCore.duration(context,260),curve:Curves.easeOutCubic,alignment:Alignment.bottomRight,child:open?Card(child:Padding(padding:const EdgeInsets.all(9),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.end,children:[
- TextButton.icon(onPressed:widget.canAdd?()=>choose(widget.add):null,icon:const Icon(Icons.medication_outlined),label:const Text('Add medicine')),
- TextButton.icon(onPressed:()=>choose(widget.scan),icon:const Icon(Icons.qr_code_scanner),label:const Text('Scan package')),
- TextButton.icon(onPressed:()=>choose(widget.inventory),icon:const Icon(Icons.inventory_2_outlined),label:const Text('Inventory'))
+ TextButton.icon(onPressed:widget.canAdd?()=>choose(widget.add):null,icon:const Icon(Icons.medication_outlined),label:const CareText('Add medicine')),
+ TextButton.icon(onPressed:()=>choose(widget.scan),icon:const Icon(Icons.qr_code_scanner),label:const CareText('Scan package')),
+ TextButton.icon(onPressed:()=>choose(widget.inventory),icon:const Icon(Icons.inventory_2_outlined),label:const CareText('Inventory'))
  ]))):const SizedBox.shrink()),
  const SizedBox(height:5),FloatingActionButton.extended(heroTag:'medicine-quick-menu',backgroundColor:c.primary,foregroundColor:c.onPrimary,onPressed:()=>setState(()=>open=!open),icon:AnimatedRotation(turns:open ? 0.125 : 0.0,duration:MotionCore.duration(context),child:const Icon(Icons.add_rounded)),label:MotionValue(value:open?'Close':'Add'))
  ]);

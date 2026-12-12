@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'language.dart';
 import 'package:flutter/services.dart';
 import 'medication.dart';
 
@@ -42,8 +43,8 @@ class _TimeDiagnosticsState extends State<TimeDiagnostics> with WidgetsBindingOb
     Text('TimeCore • Reminder diagnostics',style:Theme.of(context).textTheme.titleLarge),
     const SizedBox(height:8),Text(status),
     const Text('Android reminders use exact alarms when permission is available and approximate alarms otherwise. They may arrive late or not at all, especially after force-stop or device restrictions. Use fictional schedules and keep your normal reminder system. Notifications contain no medicine names.'),
-    const SizedBox(height:12),Text(exact?'Precise alarm access available':'Approximate alarm mode'),if(!exact)OutlinedButton(onPressed:busy?null:()=>action('requestExact'),child:const Text('Allow precise alarms')),Wrap(spacing:8,runSpacing:8,children:[OutlinedButton(onPressed:busy?null:()=>action('permission'),child:const Text('Enable notifications')),OutlinedButton.icon(onPressed:busy||!allowed?null:()=>action('test'),icon:const Icon(Icons.notifications_active_outlined),label:const Text('Send test notification'))]),
+    const SizedBox(height:12),Text(exact?'Precise alarm access available':'Approximate alarm mode'),if(!exact)OutlinedButton(onPressed:busy?null:()=>action('requestExact'),child:const CareText('Allow precise alarms')),Wrap(spacing:8,runSpacing:8,children:[OutlinedButton(onPressed:busy?null:()=>action('permission'),child:const CareText('Enable notifications')),OutlinedButton.icon(onPressed:busy||!allowed?null:()=>action('test'),icon:const Icon(Icons.notifications_active_outlined),label:const CareText('Send test notification'))]),
     SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('Experimental scheduled reminders'),subtitle:Text(scheduled?'Enabled in app; delivery unverified':'Off'),value:scheduled,onChanged:busy||(!allowed&&!scheduled)?null:(v)=>action(v?'enableReminders':'disableReminders')),
-    if(scheduled)OutlinedButton(onPressed:busy||!allowed?null:()=>action('enableReminders'),child:const Text('Resync schedules'))
+    if(scheduled)OutlinedButton(onPressed:busy||!allowed?null:()=>action('enableReminders'),child:const CareText('Resync schedules'))
   ])));
 }

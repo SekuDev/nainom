@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'language.dart';
 import 'package:flutter/services.dart';
 import 'motion.dart';
 import 'design.dart';
@@ -51,7 +52,7 @@ class _MotionLabState extends State<MotionLab> with SingleTickerProviderStateMix
       const SectionHero(eyebrow:'MOTIONCORE LAB',title:'44 motion effects',subtitle:'Try each effect. Some are demonstrations rather than integrated screen components.',icon:Icons.auto_awesome_outlined),
       const SizedBox(height:14),
       Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-        Text('Choose an effect',style:Theme.of(context).textTheme.titleLarge),
+        CareText('Choose an effect',style:Theme.of(context).textTheme.titleLarge),
         const SizedBox(height:12),
         DropdownButtonFormField<int>(value:selected,isExpanded:true,decoration:const InputDecoration(labelText:'Effect catalogue'),items:List.generate(motionCatalog.length,(i)=>DropdownMenuItem(value:i,child:Text('${i+1}. ${motionCatalog[i]}',overflow:TextOverflow.ellipsis))),onChanged:(v){if(v==null)return;c.value=1;setState((){selected=v;expanded=false;checked=false;drag=0;text.text='Sample text';});}),
         const SizedBox(height:14),
