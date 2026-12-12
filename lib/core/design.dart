@@ -15,6 +15,7 @@ class Azure {
     final scheme=ColorScheme.fromSeed(seedColor:palette.mid,brightness:brightness).copyWith(primary:dark?palette.light:palette.deep,onPrimary:dark?navy:Colors.white,secondary:dark?palette.light:palette.mid,surface:dark?const Color(0xff12243c):Colors.white,onSurface:dark?const Color(0xffedf6ff):navy,primaryContainer:dark?Color.lerp(navy,palette.mid,.42)!:Color.lerp(Colors.white,palette.light,.47)!,onPrimaryContainer:dark?Colors.white:palette.deep,outline:dark?const Color(0xff38516f):const Color(0xffc6d9eb),outlineVariant:dark?const Color(0xff243b54):const Color(0xffe2ecf5));
     final base=ThemeData(useMaterial3:true,fontFamily:'Atkinson',brightness:brightness,colorScheme:scheme,scaffoldBackgroundColor:dark?const Color(0xff071525):const Color(0xfff3f6fa));
     return base.copyWith(
+      pageTransitionsTheme:const PageTransitionsTheme(builders:{TargetPlatform.android:PrismPageTransitions(),TargetPlatform.iOS:CupertinoPageTransitionsBuilder()}),
       textTheme:base.textTheme.copyWith(displaySmall:base.textTheme.displaySmall?.copyWith(fontFamily:'Jakarta',fontWeight:FontWeight.w800,letterSpacing:-1.5),headlineMedium:base.textTheme.headlineMedium?.copyWith(fontFamily:'Jakarta',fontWeight:FontWeight.w800,letterSpacing:-1.1),headlineSmall:base.textTheme.headlineSmall?.copyWith(fontFamily:'Jakarta',fontWeight:FontWeight.w700,letterSpacing:-.6),titleLarge:base.textTheme.titleLarge?.copyWith(fontFamily:'Jakarta',fontWeight:FontWeight.w700,letterSpacing:-.5),titleMedium:base.textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w800),bodyMedium:base.textTheme.bodyMedium?.copyWith(height:1.5,fontWeight:FontWeight.w500),labelLarge:base.textTheme.labelLarge?.copyWith(fontWeight:FontWeight.w700)),
       cardTheme:CardThemeData(color:scheme.surface,elevation:1,shadowColor:const Color(0x220f1b2d),margin:EdgeInsets.zero,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(style.surfaceRadius),side:BorderSide(color:scheme.outlineVariant))),
       appBarTheme:AppBarTheme(backgroundColor:base.scaffoldBackgroundColor,surfaceTintColor:Colors.transparent,elevation:0,scrolledUnderElevation:0),
@@ -173,6 +174,10 @@ class QuickAction extends StatelessWidget{
   const QuickAction({super.key,required this.label,required this.icon,required this.onTap});
   @override Widget build(BuildContext context){
     final c=Theme.of(context).colorScheme;
-    return Entrance(child:GlassPanel(child:InkWell(borderRadius:BorderRadius.circular(24),onTap:onTap,child:Padding(padding:const EdgeInsets.symmetric(horizontal:7,vertical:15),child:Column(children:[Container(width:43,height:43,decoration:BoxDecoration(color:c.primaryContainer,borderRadius:BorderRadius.circular(15)),child:Icon(icon,color:c.onPrimaryContainer)),const SizedBox(height:8),CareText(label,textAlign:TextAlign.center,style:Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight:FontWeight.w800))])))));
+    final content=Padding(padding:const EdgeInsets.symmetric(horizontal:7,vertical:15),child:Column(children:[
+      Container(width:43,height:43,decoration:BoxDecoration(color:c.primaryContainer,borderRadius:BorderRadius.circular(15),gradient:onTap==null?null:LinearGradient(colors:[Color.lerp(c.primaryContainer,Colors.white,.18)!,c.primaryContainer],begin:Alignment.topLeft,end:Alignment.bottomRight)),child:Icon(icon,color:onTap==null?c.onSurfaceVariant:c.onPrimaryContainer)),
+      const SizedBox(height:8),CareText(label,textAlign:TextAlign.center,style:Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight:FontWeight.w800,color:onTap==null?c.onSurfaceVariant:null))
+    ]));
+    return Entrance(child:GlassPanel(child:onTap==null?Semantics(enabled:false,child:content):MotionSurface(onTap:onTap!,child:content)));
   }
 }

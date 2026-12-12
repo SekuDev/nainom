@@ -1,0 +1,5 @@
+# Prism 1.9 implementation record
+
+Implemented software: persistent 10×5×5×4 appearance selection; app-wide palette tokens; material-dependent radius, glass and tint; five duration/press-depth profiles; four painted atmospheres; startup replay; original six-part logo on an optical stage; finite light sweep; lazy initial tab mounting; pinned tool destinations; tactile preference; touch-position lighting; gel date selection; reader text controls, expand/collapse and clear search; explicit search retry and pagination; single-current-value animation; responsive header; cabinet empty-filter state; persistent simplified dashboard; palette-aware fragment shader; organic gel tail; Android route slide/scale; spring quick actions.
+
+The 1,000 scoped proposals in PRISM_1000.md are not 1,000 independently shipped changes. The 1,000 appearance configurations are combinatorial settings, with a round-trip test. Physical-device rendering, accessibility, clinical validity and release signing remain separate acceptance gates. Do not present a successful compile as completion of those gates.

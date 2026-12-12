@@ -108,3 +108,12 @@ class _ContactLight extends CustomPainter{
 void navigationHaptic(BuildContext context){
  if(StyleScope.tactile(context)&&!MediaQuery.disableAnimationsOf(context))HapticFeedback.selectionClick();
 }
+
+class PrismPageTransitions extends PageTransitionsBuilder{
+ const PrismPageTransitions();
+ @override Widget buildTransitions<T>(PageRoute<T> route,BuildContext context,Animation<double> animation,Animation<double> secondaryAnimation,Widget child){
+  if(MediaQuery.disableAnimationsOf(context))return child;
+  final incoming=animation.drive(CurveTween(curve:Curves.easeOutCubic));
+  return SlideTransition(position:Tween<Offset>(begin:const Offset(.065,0),end:Offset.zero).animate(incoming),child:ScaleTransition(scale:Tween<double>(begin:.985,end:1).animate(incoming),child:child));
+ }
+}

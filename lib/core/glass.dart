@@ -54,14 +54,26 @@ class _GelPainter extends CustomPainter {
  final cell=s.width/count,delta=(target-pos).abs().clamp(0.0,2.0).toDouble(),x=(pos+.5)*cell;
  final w=math.min(cell*1.18,cell*.79+delta*cell*.20),h=32.0-delta*3;
  final rect=Rect.fromCenter(center:Offset(x,21),width:w,height:h);
- final rr=RRect.fromRectAndRadius(rect,Radius.circular(h/2));
+ final tail=math.min(cell*.24,delta*cell*.14);
+ final dir=(target-pos).sign;
+ final left=rect.left-(dir>0?tail:0),right=rect.right+(dir<0?tail:0);
+ final r=h/2,cy=rect.center.dy;
+ final shape=Path()..moveTo(rect.left+r,rect.top)
+ ..lineTo(rect.right-r,rect.top)
+ ..cubicTo(rect.right-r*.2,rect.top,right,cy-r*.42,right,cy)
+ ..cubicTo(right,cy+r*.42,rect.right-r*.2,rect.bottom,rect.right-r,rect.bottom)
+ ..lineTo(rect.left+r,rect.bottom)
+ ..cubicTo(rect.left+r*.2,rect.bottom,left,cy+r*.42,left,cy)
+ ..cubicTo(left,cy-r*.42,rect.left+r*.2,rect.top,rect.left+r,rect.top)..close();
  final p=Paint()..isAntiAlias=true;
- canvas.drawRRect(rr.shift(const Offset(0,2)),p..color=color.withOpacity(.12));
+ canvas.save();canvas.translate(0,2);canvas.drawPath(shape,p..color=color.withOpacity(.12));canvas.restore();
  p.shader=LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color.lerp(soft,Colors.white,dark ? .14 : .72)!,soft,Color.lerp(soft,color,.26)!]).createShader(rect);
- canvas.drawRRect(rr,p);p.shader=null;p..color=Colors.white.withOpacity(dark ? .24 : .85)..style=PaintingStyle.stroke..strokeWidth=1;
- canvas.drawRRect(rr.deflate(.5),p);
+ canvas.drawPath(shape,p);p.shader=null;p..color=Colors.white.withOpacity(dark ? .24 : .85)..style=PaintingStyle.stroke..strokeWidth=1;
+ canvas.drawPath(shape,p);
+ canvas.save();canvas.clipPath(shape);
  p..style=PaintingStyle.fill..shader=LinearGradient(colors:[Colors.white.withOpacity(.60),Colors.white.withOpacity(0)],begin:Alignment.topCenter,end:Alignment.bottomCenter).createShader(rect);
  canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(rect.left+5,rect.top+3,math.max(0.0,w-10),h*.36),const Radius.circular(10)),p);
+ canvas.restore();
  }
  @override bool shouldRepaint(covariant _GelPainter old)=>old.pos!=pos||old.target!=target||old.count!=count||old.color!=color||old.soft!=soft||old.dark!=dark;
 }
