@@ -60,7 +60,7 @@ class _DeviceLockState extends State<DeviceLock> with WidgetsBindingObserver{
    const SizedBox(height:8),const Text('Unlock with your Android device credential.',textAlign:TextAlign.center),
    const SizedBox(height:20),FilledButton.icon(onPressed:busy?null:unlock,icon:const Icon(Icons.lock_open_outlined),label:Text(busy?'Verifying…':'Unlock')),
    if(error!=null)Padding(padding:const EdgeInsets.only(top:12),child:Text(error!,textAlign:TextAlign.center))
-  ]))))))))
+  ])))))))
  ]));
 }
 class DeviceLockSetting extends StatelessWidget{
