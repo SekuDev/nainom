@@ -1,5 +1,6 @@
 # Nainom roadmap
-## Continuum Ultra 0.6.0
+## Magnum Preview 0.7.0
+- 44 named MotionCore effect previews (some approximate, including painter-based demos); real drag/reorder, shared element, bottom sheet, ripple, haptics and navigation indicator demos. Number and status animations integrated into the daily screen. Full production integration and performance/device validation still pending.
 - Exact-label openFDA reader with original DailyMed link, source date, documented sections, explicit missing-section states and prominent boxed warnings when returned.
 - Manual inventory with quantity, units, refill thresholds, expiry, editing and removal.
 - Secure-storage plugin for primary records and notes, with read-back migration of existing plaintext preferences; device verification and audit pending. Native reminder metadata remains separate.
