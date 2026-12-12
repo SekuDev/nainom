@@ -26,6 +26,8 @@ jobs:
           cp -R "$RUNNER_TEMP/nainom-platform/android" .
           sed -i 's/android:label="app"/android:label="Nainom"/' android/app/src/main/AndroidManifest.xml
           cp native/*.kt android/app/src/main/kotlin/com/nainom/app/
+          mkdir -p android/app/src/main/res/drawable-nodpi
+          cp assets/continuum.jpg android/app/src/main/res/drawable-nodpi/nainom_launcher.jpg
           python3 - <<'PY'
           from pathlib import Path
           p=Path("android/app/src/main/AndroidManifest.xml")
@@ -41,7 +43,11 @@ jobs:
                   <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
               </intent-filter>
           </receiver></application>""")
+          s=s.replace('@mipmap/ic_launcher','@drawable/nainom_launcher')
           p.write_text(s)
+          assert '@drawable/nainom_launcher' in s
+          for file in Path('android/app/src/main/res').glob('drawable*/launch_background.xml'):
+              file.write_text('''<layer-list xmlns:android="http://schemas.android.com/apk/res/android"><item android:drawable="@android:color/white"/><item><bitmap android:gravity="center" android:src="@drawable/nainom_launcher"/></item></layer-list>''')
           PY
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
@@ -49,7 +55,7 @@ jobs:
       - run: flutter build apk --debug
       - uses: actions/upload-artifact@v4
         with:
-          name: Nainom-Ascension-debug
+          name: Nainom-Continuum-Plus-debug
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 7
