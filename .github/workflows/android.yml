@@ -24,6 +24,16 @@ jobs:
         run: |
           flutter create --platforms=android --org com.nainom --project-name app --no-pub "$RUNNER_TEMP/nainom-platform"
           cp -R "$RUNNER_TEMP/nainom-platform/android" .
+          sdkmanager 'platforms;android-36' 'ndk;27.0.12077973'
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('android/app/build.gradle.kts')
+          s=p.read_text()
+          for old,new in [('compileSdk = flutter.compileSdkVersion','compileSdk = 36'),('minSdk = flutter.minSdkVersion','minSdk = 23'),('ndkVersion = flutter.ndkVersion','ndkVersion = "27.0.12077973"')]:
+              assert old in s, old
+              s=s.replace(old,new)
+          p.write_text(s)
+          PY
           sed -i 's/android:label="app"/android:label="Nainom"/' android/app/src/main/AndroidManifest.xml
           cp native/*.kt android/app/src/main/kotlin/com/nainom/app/
           mkdir -p android/app/src/main/res/drawable-nodpi
