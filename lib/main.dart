@@ -28,6 +28,7 @@ import 'core/calendar.dart';
 import 'core/performance.dart';
 import 'core/schedule_controls.dart';
 import 'core/document_vault.dart';
+import 'core/transfer.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -151,6 +152,16 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   Widget safety(){final matches=matchingIngredients(meds.where((m)=>m.activeOn(selected)).toList());return page([const SectionHero(eyebrow:'SAFETY CENTER',title:'Medication safety',subtitle:'Review selected interactions and repeated ingredients.',icon:Icons.shield_outlined),DateStrip(selected:selected,onChange:(d)=>setState(()=>selected=d)),ToolTile(icon:Icons.compare_arrows_rounded,title:'Compare ingredient names',subtitle:'Selected label alerts and repeated ingredients',onTap:()=>openTool('Compare medicines',const GuestCompare())),panel(const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(Icons.info_outline,size:30),SizedBox(height:10),Text('Interaction coverage is limited',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),Text('Selected label-based alerts and exact ingredient matches are available. This is not a complete interaction checker. Consult a pharmacist before changing treatment.')])),SafetyRulePanel(ingredients:meds.where((m)=>m.activeOn(selected)).map((m)=>m.ingredient).toList()),...matches.map((pair)=>panel(ListTile(leading:const Icon(Icons.warning_amber_rounded),title:const Text('Possible duplicate ingredient'),subtitle:Text('${pair[0].name} + ${pair[1].name}: ${pair[0].ingredient}. Ask a pharmacist to review; do not change treatment yourself.')))),if(matches.isEmpty)panel(const Text('No repeated ingredient text found. Compatibility is not established.'))],id:'safety');}
   Widget library()=>page([const SectionHero(eyebrow:'MEDICINE LIBRARY',title:'Medicine index',subtitle:'Find official labels and verify local registration.',icon:Icons.menu_book_outlined),const KnowledgeSearch(),panel(const Text('US labels may differ from Philippine products. Check registration and local packaging using Philippine FDA.')),for(final ref in [('DailyMed','https://dailymed.nlm.nih.gov/'),('MedlinePlus','https://medlineplus.gov/druginformation.html'),('Philippine FDA','https://verification.fda.gov.ph/')])panel(ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.menu_book_outlined),title:Text(ref.$1),trailing:const Icon(Icons.open_in_new),onTap:()async{try{if(!await launchUrl(Uri.parse(ref.$2),mode:LaunchMode.externalApplication))throw StateError('Link unavailable');}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Could not open reference.')));}}))],id:'library');
   void openTool(String title,Widget child)=>Navigator.of(context).push(PageRouteBuilder(pageBuilder:(context,a,b)=>Scaffold(appBar:AppBar(title:CareText(title)),body:GlassBackdrop(child:SafeArea(child:ListView(padding:const EdgeInsets.all(18),children:[child])))),transitionDuration:MotionCore.duration(context,330),reverseTransitionDuration:MotionCore.duration(context,240),transitionsBuilder:(context,a,b,w)=>SlideTransition(position:Tween(begin:const Offset(.07,0),end:Offset.zero).animate(CurvedAnimation(parent:a,curve:Curves.easeOutCubic)),child:w)));
+  Future<void> openTransfer()async{
+    bool off=false;
+    try{off=await ReminderBridge.channel.invokeMethod<bool>('remindersEnabled')==false;}catch(_){}
+    if(!mounted)return;
+    final empty=off&&!storageError&&!saving&&meds.isEmpty&&taken.isEmpty;
+    final result=await Navigator.of(context).push<TransferRecords>(MaterialPageRoute(builder:(_)=>TransferPage(records:TransferRecords([...meds],{...taken}),canRestore:empty)));
+    if(result==null||!mounted||storageError||saving||meds.isNotEmpty||taken.isNotEmpty)return;
+    try{if(await ReminderBridge.channel.invokeMethod<bool>('remindersEnabled')!=false)return;}catch(_){return;}
+    if(mounted)await save(result.meds,result.taken,confirmation:'Sample records restored');
+  }
   void openCalendar()=>openTool('Schedule calendar',ScheduleCalendar(meds:meds,taken:taken,initial:selected));
   Future<void> openCommands()async{
     final items=[
@@ -162,6 +173,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       AppDestination('Family profiles','Separate sample records','caregiver',Icons.groups_outlined,openFamily),
       AppDestination('Health records','Vitals, lab results and visits','journal symptoms allergy',Icons.monitor_heart_outlined,openHealth),
       AppDestination('Package scanner','Barcode and printed text','ocr camera photo',Icons.qr_code_scanner,()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const ScanPage()))),
+      AppDestination('Encrypted transfer','Export sample schedules and logs','backup restore migrate',Icons.lock_outline,openTransfer),
       AppDestination('Document vault','Local sample file storage','pdf photo document',Icons.folder_outlined,()=>openTool('Document vault',const DocumentVaultPage())),
       AppDestination('Inventory','Manage stock notes','supply refill expiry',Icons.inventory_2_outlined,()=>openTool('Inventory',InventoryPage(prefs:widget.prefs))),
       AppDestination('Reminders','Notification settings','alarm permission',Icons.notifications_outlined,()=>openTool('Reminders',TimeDiagnostics(meds:meds))),
@@ -183,6 +195,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     ToolTile(icon:Icons.groups_outlined,title:'Caregiver contacts',subtitle:'Local contact notes, no sharing',onTap:()=>openTool('Caregiver contacts',LocalTools(prefs:widget.prefs,kind:'caregiver',meds:meds))),
     ToolTile(icon:Icons.receipt_long_outlined,title:'Consultation summary',subtitle:'Review and copy your test medication list',onTap:()=>openTool('Consultation summary',ConsultationSummary(meds:meds))),
     ToolTile(icon:Icons.school_outlined,title:'Help and tutorials',subtitle:'Learn how the tools work',onTap:()=>openTool('Getting started',const Column(children:[GuideWelcome(),SizedBox(height:14),GuidePanel()]))),
+    ToolTile(icon:Icons.lock_outline,title:'Encrypted transfer',subtitle:'Move personal sample schedules and logs',onTap:openTransfer),
     ToolTile(icon:Icons.folder_outlined,title:'Document vault',subtitle:'Import and preview sample PDFs and images',onTap:()=>openTool('Document vault',const DocumentVaultPage())),
     ToolTile(icon:Icons.speed,title:'Motion performance',subtitle:'Measure rendering on this device',onTap:()=>openTool('Motion performance',const PerformanceCheck())),
     ToolTile(icon:Icons.auto_awesome_outlined,title:'MotionCore lab',subtitle:'Explore visual interactions',onTap:()=>openTool('MotionCore',const MotionGallery())),

@@ -25,6 +25,9 @@ class MainActivity: FlutterActivity() {
     private var ocrResult: MethodChannel.Result? = null
     private var vaultResult: MethodChannel.Result? = null
     private var vaultTitle = ""
+    private var transferResult:MethodChannel.Result?=null
+    private var transferPassword=""
+    private var transferRaw=""
     private val vaultExecutor=Executors.newSingleThreadExecutor()
     private fun vaultWork(result:MethodChannel.Result,task:()->Any?){
         vaultExecutor.execute{try{val data=task();runOnUiThread{result.success(data)}}catch(e:Exception){runOnUiThread{result.error("VAULT","Document operation unavailable",null)}}}
@@ -64,6 +67,23 @@ class MainActivity: FlutterActivity() {
                 }
                 else->result.notImplemented()
             }}catch(e:Exception){result.error("VAULT","Document action unavailable",null)}
+        }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"com.nainom.app/transfer").setMethodCallHandler{call,result->
+            if(call.method!="export"&&call.method!="import"){result.notImplemented();return@setMethodCallHandler}
+            if(Build.VERSION.SDK_INT<26||transferResult!=null){result.error("TRANSFER","Transfer unavailable",null);return@setMethodCallHandler}
+            try{
+                val pass=call.argument<String>("password")!!
+                require(pass.length in 12..128)
+                val raw=call.argument<String>("raw")?:""
+                require(raw.length<=2*1024*1024)
+                transferPassword=pass;transferRaw=raw;transferResult=result
+                val export=call.method=="export"
+                val intent=Intent(if(export)Intent.ACTION_CREATE_DOCUMENT else Intent.ACTION_OPEN_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE).setType(if(export)"application/octet-stream" else "*/*")
+                    .putExtra(Intent.EXTRA_LOCAL_ONLY,true)
+                if(export)intent.putExtra(Intent.EXTRA_TITLE,"nainom-sample.nainom")
+                startActivityForResult(intent,if(export)784 else 785)
+            }catch(e:Exception){transferPassword="";transferRaw="";transferResult=null;result.error("TRANSFER","Could not open file picker",null)}
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.nainom.app/ocr").setMethodCallHandler { call, result ->
             if(call.method != "pickText") { result.notImplemented(); return@setMethodCallHandler }
@@ -121,6 +141,30 @@ class MainActivity: FlutterActivity() {
     @Deprecated("Activity result bridge")
     override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?) {
         super.onActivityResult(requestCode,resultCode,data)
+        if(requestCode==784||requestCode==785){
+            val reply=transferResult?:return
+            val pass=transferPassword;val raw=transferRaw
+            transferResult=null;transferPassword="";transferRaw=""
+            val uri=data?.data
+            if(resultCode!=Activity.RESULT_OK||uri==null){reply.success(null);return}
+            vaultWork(reply){
+                if(requestCode==784){
+                    val bytes=TransferFile.seal(raw,pass)
+                    val output=contentResolver.openOutputStream(uri,"wt")?:throw IllegalStateException("File unavailable")
+                    output.use{it.write(bytes)}
+                    "saved"
+                }else{
+                    val input=contentResolver.openInputStream(uri)?:throw IllegalStateException("File unavailable")
+                    val bytes=input.use{
+                        val out=java.io.ByteArrayOutputStream();val buf=ByteArray(16384)
+                        while(true){val count=it.read(buf);if(count<0)break;require(out.size()+count<=2*1024*1024+52);out.write(buf,0,count)}
+                        out.toByteArray()
+                    }
+                    TransferFile.open(bytes,pass)
+                }
+            }
+            return
+        }
         if(requestCode==783){
             val reply=vaultResult?:return
             val title=vaultTitle;vaultResult=null;vaultTitle=""
