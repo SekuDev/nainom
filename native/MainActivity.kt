@@ -2,6 +2,7 @@ package com.nainom.app
 
 import android.Manifest
 import android.app.AlarmManager
+import android.app.KeyguardManager
 import android.net.Uri
 import android.app.Activity
 import com.google.mlkit.vision.common.InputImage
@@ -28,6 +29,10 @@ class MainActivity: FlutterActivity() {
     private var transferResult:MethodChannel.Result?=null
     private var transferPassword=""
     private var transferRaw=""
+    private var authResult:MethodChannel.Result?=null
+    private var vaultProtected=false
+    private var lockProtected=false
+    private fun applyProtection(){if(vaultProtected||lockProtected)window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)}
     private val vaultExecutor=Executors.newSingleThreadExecutor()
     private fun vaultWork(result:MethodChannel.Result,task:()->Any?){
         vaultExecutor.execute{try{val data=task();runOnUiThread{result.success(data)}}catch(e:Exception){runOnUiThread{result.error("VAULT","Document operation unavailable",null)}}}
@@ -58,7 +63,7 @@ class MainActivity: FlutterActivity() {
                 "list"->vaultWork(result){DocumentVault.list(this)}
                 "preview"->{val id=call.argument<String>("id")!!;val page=call.argument<Int>("page")?:0;vaultWork(result){DocumentVault.preview(this,id,page)}}
                 "remove"->{val id=call.arguments as String;vaultWork(result){DocumentVault.remove(this,id);true}}
-                "protect"->{if(call.arguments==true)window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE);result.success(true)}
+                "protect"->{vaultProtected=call.arguments==true;applyProtection();result.success(true)}
                 "pick"->{
                     if(vaultResult!=null){result.error("BUSY","Document picker already open",null);return@setMethodCallHandler}
                     val title=call.arguments as String;require(title.isNotBlank()&&title.length<=80)
@@ -67,6 +72,23 @@ class MainActivity: FlutterActivity() {
                 }
                 else->result.notImplemented()
             }}catch(e:Exception){result.error("VAULT","Document action unavailable",null)}
+        }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"com.nainom.app/lock").setMethodCallHandler{call,result->
+            try{
+                val keyguard=getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+                when(call.method){
+                    "available"->result.success(keyguard.isDeviceSecure)
+                    "protect"->{lockProtected=call.arguments==true;applyProtection();result.success(true)}
+                    "verify"->{
+                        if(authResult!=null||!keyguard.isDeviceSecure){result.success(false);return@setMethodCallHandler}
+                        val intent=keyguard.createConfirmDeviceCredentialIntent("Unlock Nainom","Confirm your Android device credential")
+                        if(intent==null){result.success(false);return@setMethodCallHandler}
+                        authResult=result
+                        try{startActivityForResult(intent,786)}catch(e:Exception){authResult=null;throw e}
+                    }
+                    else->result.notImplemented()
+                }
+            }catch(e:Exception){result.error("LOCK","Device credential unavailable",null)}
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger,"com.nainom.app/transfer").setMethodCallHandler{call,result->
             if(call.method!="export"&&call.method!="import"){result.notImplemented();return@setMethodCallHandler}
@@ -141,6 +163,7 @@ class MainActivity: FlutterActivity() {
     @Deprecated("Activity result bridge")
     override fun onActivityResult(requestCode:Int,resultCode:Int,data:Intent?) {
         super.onActivityResult(requestCode,resultCode,data)
+        if(requestCode==786){val reply=authResult;authResult=null;reply?.success(resultCode==Activity.RESULT_OK);return}
         if(requestCode==784||requestCode==785){
             val reply=transferResult?:return
             val pass=transferPassword;val raw=transferRaw

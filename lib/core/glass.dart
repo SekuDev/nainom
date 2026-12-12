@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'motion.dart';
 
 class GlassPanel extends StatelessWidget {
@@ -13,12 +14,28 @@ class GlassPanel extends StatelessWidget {
  return blur?ClipRRect(borderRadius:r,child:BackdropFilter(filter:ui.ImageFilter.blur(sigmaX:12,sigmaY:12),child:content)):content;
  }
 }
-class GelIndicator extends StatelessWidget {
+class GelIndicator extends StatefulWidget{
  final int slot,count;
  const GelIndicator({super.key,required this.slot,required this.count});
+ @override State<GelIndicator> createState()=>_GelIndicatorState();
+}
+class _GelIndicatorState extends State<GelIndicator> with SingleTickerProviderStateMixin{
+ late final AnimationController position;
+ @override void initState(){super.initState();position=AnimationController.unbounded(vsync:this,value:widget.slot.toDouble());}
+ @override void didChangeDependencies(){super.didChangeDependencies();if(MediaQuery.disableAnimationsOf(context)){position.stop();position.value=widget.slot.toDouble();}}
+ @override void didUpdateWidget(covariant GelIndicator old){
+  super.didUpdateWidget(old);
+  if(old.slot==widget.slot&&old.count==widget.count)return;
+  final goal=widget.slot.toDouble();
+  if(MediaQuery.disableAnimationsOf(context)||old.count!=widget.count){position.stop();position.value=goal;return;}
+  final factor=MotionIntensity.of(context);
+  final spring=SpringDescription(mass:1,stiffness:220/(factor*factor),damping:25/factor);
+  position.animateWith(SpringSimulation(spring,position.value,goal,position.velocity.clamp(-15.0,15.0).toDouble(),tolerance:const Tolerance(distance:.003,velocity:.003)));
+ }
+ @override void dispose(){position.dispose();super.dispose();}
  @override Widget build(BuildContext context){
- final c=Theme.of(context).colorScheme;
- return IgnorePointer(child:TweenAnimationBuilder<double>(tween:Tween(end:slot.toDouble()),duration:MotionCore.duration(context,430),curve:Curves.easeOutCubic,builder:(context,v,_)=>CustomPaint(painter:_GelPainter(v,slot.toDouble(),count,c.primary,c.primaryContainer,c.brightness==Brightness.dark))));
+  final c=Theme.of(context).colorScheme;
+  return IgnorePointer(child:AnimatedBuilder(animation:position,builder:(context,_)=>CustomPaint(painter:_GelPainter(position.value.clamp(0.0,(widget.count-1).toDouble()).toDouble(),widget.slot.toDouble(),widget.count,c.primary,c.primaryContainer,c.brightness==Brightness.dark))));
  }
 }
 class _GelPainter extends CustomPainter {
