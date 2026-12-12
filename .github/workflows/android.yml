@@ -24,7 +24,15 @@ jobs:
         run: |
           flutter create --platforms=android --org com.nainom --project-name app --no-pub "$RUNNER_TEMP/nainom-platform"
           cp -R "$RUNNER_TEMP/nainom-platform/android" .
-          sdkmanager 'platforms;android-36' 'ndk;27.0.12077973'
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ -x "$SDKMANAGER" ]; then
+            "$SDKMANAGER" --sdk_root="$SDK_ROOT" 'platforms;android-36' 'ndk;27.0.12077973'
+          elif command -v sdkmanager >/dev/null 2>&1; then
+            sdkmanager --sdk_root="$SDK_ROOT" 'platforms;android-36' 'ndk;27.0.12077973'
+          else
+            echo 'SDK manager not on PATH; Gradle will resolve installed/missing SDK packages.'
+          fi
           python3 - <<'PY'
           from pathlib import Path
           p=Path('android/app/build.gradle.kts')
