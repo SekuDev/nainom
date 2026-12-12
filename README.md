@@ -64,3 +64,5 @@ Optional Android credential app lock with a privacy overlay, disabled by default
 
 ## 1.9 Prism
 Persistent appearance studio with 10 original palettes, five surface materials, five motion profiles and four atmospheres (1,000 combinations, not 1,000 separate features). Shared theme and glass surfaces, physics press depth and startup replay. Inactive main tabs mount only on first visit. Signature defaults and reduced-motion override retained.
+
+Prism stage: original six vector parts now assemble on a lit optical glass disk with a finishing light sweep and brand-only wordmark. Contact lighting follows pointer location on shared glass surfaces; tactile feedback preference is honored by navigation, Kap, time wheels and record feedback. Tool search supports six persistent pinned shortcuts on the dashboard. No patient data is used for personalization.

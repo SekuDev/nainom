@@ -18,7 +18,7 @@ class _ScheduleTimePickerState extends State<ScheduleTimePicker>{
   final c=Theme.of(context).colorScheme;
   return Expanded(child:Stack(alignment:Alignment.center,children:[
    Positioned(left:5,right:5,child:GlassPanel(radius:17,padding:const EdgeInsets.symmetric(vertical:24),child:const SizedBox())),
-   ListWheelScrollView.useDelegate(controller:controller,itemExtent:48,diameterRatio:1.7,perspective:.003,physics:const FixedExtentScrollPhysics(),onSelectedItemChanged:(i){onChange(i);if(!MediaQuery.disableAnimationsOf(context))HapticFeedback.selectionClick();},childDelegate:ListWheelChildBuilderDelegate(childCount:count,builder:(context,i)=>Center(child:AnimatedDefaultTextStyle(duration:MotionCore.duration(context,130),style:TextStyle(fontSize:i==selected?28:20,fontWeight:i==selected?FontWeight.w800:FontWeight.w400,color:i==selected?c.primary:c.onSurfaceVariant,fontFamily:'Jakarta'),child:Text(i.toString().padLeft(2,'0'))))))
+   ListWheelScrollView.useDelegate(controller:controller,itemExtent:48,diameterRatio:1.7,perspective:.003,physics:const FixedExtentScrollPhysics(),onSelectedItemChanged:(i){onChange(i);navigationHaptic(context);},childDelegate:ListWheelChildBuilderDelegate(childCount:count,builder:(context,i)=>Center(child:AnimatedDefaultTextStyle(duration:MotionCore.duration(context,130),style:TextStyle(fontSize:i==selected?28:20,fontWeight:i==selected?FontWeight.w800:FontWeight.w400,color:i==selected?c.primary:c.onSurfaceVariant,fontFamily:'Jakarta'),child:Text(i.toString().padLeft(2,'0'))))))
   ]));
  }
  @override Widget build(BuildContext context){

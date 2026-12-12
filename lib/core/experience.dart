@@ -4,6 +4,7 @@ import 'language.dart';
 import 'package:flutter/services.dart';
 import 'motion.dart';
 import 'glass.dart';
+import 'style.dart';
 
 /// Bounded one-shot motion: never wrap editable text or urgent warnings.
 class Entrance extends StatelessWidget {
@@ -92,7 +93,7 @@ class _GuideWelcomeState extends State<GuideWelcome>{
     ])));
   }
 }
-void careHaptic(BuildContext context){if(!MediaQuery.disableAnimationsOf(context))HapticFeedback.selectionClick();}
+void careHaptic(BuildContext context){if(StyleScope.tactile(context)&&!MediaQuery.disableAnimationsOf(context))HapticFeedback.selectionClick();}
 
 class QuickMenu extends StatefulWidget{
  final VoidCallback add,scan,inventory;

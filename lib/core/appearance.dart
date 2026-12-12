@@ -32,7 +32,7 @@ class AppearanceStudio extends StatelessWidget{
    const SizedBox(height:8),Wrap(spacing:8,runSpacing:8,children:[for(var n=0;n<careMotions.length;n++)ChoiceChip(label:Text(careMotions[n]),selected:n==style.motion,onSelected:set==null?null:(_)=>set(style.copyWith(motion:n)))]),
    const SizedBox(height:18),Text('Atmosphere',style:Theme.of(context).textTheme.titleLarge),
    const SizedBox(height:8),Wrap(spacing:8,runSpacing:8,children:[for(var n=0;n<careAmbiences.length;n++)ChoiceChip(label:Text(careAmbiences[n]),selected:n==style.ambience,onSelected:set==null?null:(_)=>set(style.copyWith(ambience:n)))]),
-   const SizedBox(height:15),GlassPanel(child:SwitchListTile(title:const Text('Touch feedback'),subtitle:const Text('Tactile response for supported controls'),value:scope?.haptics??true,onChanged:scope?.onHaptics)),
+   const SizedBox(height:15),GlassPanel(child:SwitchListTile(title:const Text('Touch feedback'),subtitle:const Text('Tactile response for navigation, time wheels and record feedback'),value:scope?.haptics??true,onChanged:scope?.onHaptics)),
    const SizedBox(height:12),
    OutlinedButton.icon(onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const _IntroReplay())),icon:const Icon(Icons.play_circle_outline),label:const Text('Replay startup animation')),
    TextButton.icon(onPressed:set==null?null:()=>set(const CareStyle()),icon:const Icon(Icons.restore),label:const Text('Restore signature appearance')),

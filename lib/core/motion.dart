@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'style.dart';
 
@@ -68,7 +69,7 @@ class _MotionSurfaceState extends State<MotionSurface> with SingleTickerProvider
   onPointerDown:(event){if(!MediaQuery.disableAnimationsOf(context)){final size=context.size;if(size!=null&&!size.isEmpty){setState(()=>anchor=Offset((event.localPosition.dx/size.width*2-1).clamp(-1.0,1.0).toDouble(),(event.localPosition.dy/size.height*2-1).clamp(-1.0,1.0).toDouble()));}}},
   child:AnimatedBuilder(animation:pressure,child:Material(type:MaterialType.transparency,child:InkWell(borderRadius:widget.radius,onTap:widget.onTap,onHighlightChanged:press,child:widget.child)),builder:(context,child){
    final t=MediaQuery.disableAnimationsOf(context)?0.0:pressure.value.clamp(-.25,1.15).toDouble()*StyleScope.of(context).pressDepth;
-   return Transform(alignment:Alignment.center,transform:Matrix4.identity()..setEntry(3,2,.001)..rotateX(-anchor.dy*.045*t)..rotateY(anchor.dx*.045*t)..scale(1-.033*t,1-.052*t),child:child);
+   return Transform(alignment:Alignment.center,transform:Matrix4.identity()..setEntry(3,2,.001)..rotateX(-anchor.dy*.045*t)..rotateY(anchor.dx*.045*t)..scale(1-.033*t,1-.052*t),child:Stack(children:[child!,if(t>0&&StyleScope.of(context).glossy)Positioned.fill(child:IgnorePointer(child:CustomPaint(painter:_ContactLight(anchor,t,widget.radius,Theme.of(context).colorScheme.primary))))]));
   }));
 }
 
@@ -87,7 +88,23 @@ class ActivePageMotion extends StatefulWidget{
 class _ActivePageMotionState extends State<ActivePageMotion> with SingleTickerProviderStateMixin{
  late final AnimationController c;
  @override void initState(){super.initState();c=AnimationController(vsync:this,value:1,duration:const Duration(milliseconds:240));}
+ @override void didChangeDependencies(){super.didChangeDependencies();if(MediaQuery.disableAnimationsOf(context)){c.stop();c.value=1;}}
  @override void didUpdateWidget(covariant ActivePageMotion old){super.didUpdateWidget(old);if(widget.active&&!old.active){final duration=MotionCore.duration(context,240);if(duration==Duration.zero){c.value=1;}else{c.duration=duration;c.forward(from:0);}}else if(!widget.active){c.stop();c.value=1;}}
  @override void dispose(){c.dispose();super.dispose();}
  @override Widget build(BuildContext context)=>AnimatedBuilder(animation:c,child:widget.child,builder:(context,child){final t=Curves.easeOutCubic.transform(c.value);return Transform.translate(offset:Offset(0,7*(1-t)),child:child);});
+}
+
+class _ContactLight extends CustomPainter{
+ final Offset anchor;final double pressure;final BorderRadius radius;final Color color;
+ _ContactLight(this.anchor,this.pressure,this.radius,this.color);
+ @override void paint(Canvas canvas,Size size){
+  if(size.isEmpty)return;
+  final rect=Offset.zero&size;
+  final p=Paint()..shader=RadialGradient(center:Alignment(anchor.dx,anchor.dy),radius:.65,colors:[Colors.white.withOpacity((pressure*.16).clamp(0.0,.22).toDouble()),color.withOpacity((pressure*.045).clamp(0.0,.09).toDouble()),Colors.transparent]).createShader(rect);
+  canvas.drawRRect(radius.toRRect(rect),p);
+ }
+ @override bool shouldRepaint(covariant _ContactLight old)=>old.anchor!=anchor||old.pressure!=pressure||old.radius!=radius||old.color!=color;
+}
+void navigationHaptic(BuildContext context){
+ if(StyleScope.tactile(context)&&!MediaQuery.disableAnimationsOf(context))HapticFeedback.selectionClick();
 }

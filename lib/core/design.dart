@@ -140,7 +140,7 @@ class CareNav extends StatelessWidget {
   static const active=[Icons.home_rounded,Icons.medication_rounded,Icons.shield_rounded,Icons.menu_book_rounded,Icons.grid_view_rounded];
   @override Widget build(BuildContext context){
     final c=Theme.of(context).colorScheme;
-    Widget nav(int i)=>Expanded(child:Semantics(selected:selected==i,button:true,label:tr(context,labels[i]),child:MotionSurface(onTap:()=>onChange(i),child:Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Column(mainAxisSize:MainAxisSize.min,children:[
+    Widget nav(int i)=>Expanded(child:Semantics(selected:selected==i,button:true,label:tr(context,labels[i]),child:MotionSurface(onTap:(){if(selected!=i){navigationHaptic(context);onChange(i);}},child:Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Column(mainAxisSize:MainAxisSize.min,children:[
       SizedBox(height:32,child:AnimatedSwitcher(duration:MotionCore.duration(context,180),transitionBuilder:(child,a)=>ScaleTransition(scale:Tween<double>(begin:.85,end:1).animate(a),child:child),child:Icon(selected==i?active[i]:icons[i],key:ValueKey(selected==i),color:selected==i?c.primary:c.onSurfaceVariant,size:23))),
       const SizedBox(height:4),CareText(labels[i],maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:10,fontWeight:selected==i?FontWeight.w800:FontWeight.w600,color:selected==i?c.primary:c.onSurfaceVariant))
     ])))));

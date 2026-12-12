@@ -22,7 +22,7 @@ class _KapGuideState extends State<KapGuide>{
  const SizedBox(height:12),
  Container(padding:const EdgeInsets.all(5),decoration:BoxDecoration(color:c.primaryContainer.withOpacity(.55),borderRadius:BorderRadius.circular(19)),child:Stack(children:[
  Positioned.fill(child:GelIndicator(slot:selected,count:3)),
- Row(children:[for(var i=0;i<3;i++)Expanded(child:Semantics(selected:selected==i,button:true,label:titles[i],child:MotionSurface(onTap:(){if(selected!=i){setState(()=>selected=i);HapticFeedback.selectionClick();}},child:Padding(padding:const EdgeInsets.symmetric(vertical:10),child:Icon(icons[i],color:c.onPrimaryContainer)))) )])
+ Row(children:[for(var i=0;i<3;i++)Expanded(child:Semantics(selected:selected==i,button:true,label:titles[i],child:MotionSurface(onTap:(){if(selected!=i){setState(()=>selected=i);navigationHaptic(context);}},child:Padding(padding:const EdgeInsets.symmetric(vertical:10),child:Icon(icons[i],color:c.onPrimaryContainer)))) )])
  ])),
  const SizedBox(height:12),
  Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(titles[selected],style:Theme.of(context).textTheme.titleMedium),const SizedBox(height:5),Text(descriptions[selected])]),
