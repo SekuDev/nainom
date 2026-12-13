@@ -285,17 +285,98 @@ class _AddMedicineState extends State<AddMedicine>{
   final name=TextEditingController(),ingredient=TextEditingController(),instructions=TextEditingController(),strength=TextEditingController(),formName=TextEditingController(),reason=TextEditingController(),doseText=TextEditingController(),mealNote=TextEditingController();
   String artForm='Capsule';
   DateTime start=DateTime.now(); DateTime? end;
-  final form=GlobalKey<FormState>();int invalidAttempt=0,artColor=0,artAccent=10,intervalDays=0;
+  final form=GlobalKey<FormState>();int artColor=0,artAccent=10,intervalDays=0;
   List<TimeOfDay> times=[const TimeOfDay(hour:8,minute:0)];
   final days={1,2,3,4,5,6,7};
   @override void initState(){super.initState();final m=widget.existing;if(m==null)return;name.text=m.name;ingredient.text=m.ingredient;instructions.text=m.instruction;strength.text=m.strength;formName.text=m.form;artForm=m.displayForm;reason.text=m.reason;doseText.text=m.doseText;mealNote.text=m.mealNote;artColor=m.artColor;artAccent=m.artAccent;intervalDays=m.intervalDays;start=DateTime.tryParse(m.startDate)??DateTime.now();end=DateTime.tryParse(m.endDate);times=[TimeOfDay(hour:m.hour,minute:m.minute)];days..clear()..addAll(m.weekdays);}
-  @override void dispose(){name.dispose();ingredient.dispose();instructions.dispose();strength.dispose();formName.dispose();reason.dispose();doseText.dispose();mealNote.dispose();super.dispose();}
-  @override Widget build(BuildContext context)=>Padding(padding:EdgeInsets.fromLTRB(20,20,20,MediaQuery.viewInsetsOf(context).bottom+24),child:SingleChildScrollView(child:Form(key:form,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,mainAxisSize:MainAxisSize.min,children:[Text(widget.existing==null?'Add test medication':'Edit test schedule',style:Theme.of(context).textTheme.headlineSmall),const Text('Enter fictional information. Scheduling does not validate dosage or timing.'),const SizedBox(height:16),Center(child:AnimatedSwitcher(duration:MotionCore.duration(context,260),child:MedicineArt(key:ValueKey('$artForm-$artColor-$artAccent'),form:artForm,color:artColor,accent:artAccent,size:110))),const SizedBox(height:12),TextFormField(controller:name,decoration:const InputDecoration(labelText:'Name',prefixIcon:Icon(Icons.medication_outlined)),validator:(v)=>v==null||v.trim().isEmpty?'Enter a name':null),const SizedBox(height:10),TextFormField(controller:ingredient,decoration:const InputDecoration(labelText:'Ingredient (optional)',border:OutlineInputBorder())),const SizedBox(height:10),TextFormField(controller:instructions,decoration:const InputDecoration(labelText:'Recorded instructions',border:OutlineInputBorder()),maxLines:2),TextFormField(controller:strength,decoration:const InputDecoration(labelText:'Strength as printed (optional)',border:OutlineInputBorder())),const SizedBox(height:10),
-    TextFormField(controller:formName,decoration:const InputDecoration(labelText:'Form / route as printed (optional)',border:OutlineInputBorder())),const SizedBox(height:8),TextFormField(controller:doseText,maxLength:80,decoration:const InputDecoration(labelText:'Dose amount as prescribed (optional)')),TextFormField(controller:reason,maxLength:80,decoration:const InputDecoration(labelText:'Reason as recorded (optional)')),TextFormField(controller:mealNote,maxLength:100,decoration:const InputDecoration(labelText:'Food instructions as prescribed (optional)')),const SizedBox(height:10),Text('Appearance',style:Theme.of(context).textTheme.titleMedium),const Text('Visual aid only. Appearance cannot identify a medicine.'),const SizedBox(height:8),Wrap(spacing:6,runSpacing:6,children:[for(final kind in medicineForms)ChoiceChip(label:Text(kind),avatar:MedicineArt(form:kind,size:26),selected:artForm==kind,onSelected:(v){if(v)setState(()=>artForm=kind);})]),const SizedBox(height:8),Wrap(spacing:5,children:[for(var i=0;i<artColors.length;i++)Semantics(label:'Appearance color ${i+1}',selected:i==artAccent,button:true,child:InkWell(onTap:()=>setState(()=>artAccent=i),child:Container(width:30,height:30,margin:const EdgeInsets.all(3),decoration:BoxDecoration(color:artColors[i],shape:BoxShape.circle,border:Border.all(color:i==artAccent?Theme.of(context).colorScheme.primary:Theme.of(context).colorScheme.outline,width:i==artAccent?3:1)))))]),
-    ListTile(contentPadding:EdgeInsets.zero,title:const CareText('Schedule start'),subtitle:Text(dateKey(start)),trailing:const Icon(Icons.calendar_today),onTap:()async{final d=await showDatePicker(context:context,initialDate:start,firstDate:DateTime(2020),lastDate:DateTime(2100));if(d!=null&&mounted)setState((){start=d;if(end!=null&&dateKey(end!).compareTo(dateKey(start))<0)end=null;});}),
-    ListTile(contentPadding:EdgeInsets.zero,title:const CareText('Schedule end (optional)'),subtitle:Text(end==null?'No end date entered':dateKey(end!)),trailing:end==null?const Icon(Icons.event):IconButton(tooltip:'Clear end date',icon:const Icon(Icons.close),onPressed:()=>setState(()=>end=null)),onTap:()async{final d=await showDatePicker(context:context,initialDate:end??start,firstDate:DateTime(start.year,start.month,start.day),lastDate:DateTime(2100));if(d!=null&&mounted)setState(()=>end=d);}),
-    const SizedBox(height:12),CareText('Daily times',style:Theme.of(context).textTheme.titleMedium),
-    const Text('Each time is stored as a separate schedule entry. Editing an entry can change how past records are displayed.'),
-    for(var i=0;i<times.length;i++)ListTile(contentPadding:EdgeInsets.zero,title:Text(times[i].format(context)),leading:const Icon(Icons.schedule),trailing:times.length>1?IconButton(tooltip:'Remove time',onPressed:()=>setState(()=>times.removeAt(i)),icon:const Icon(Icons.remove_circle_outline)):const Icon(Icons.edit_outlined),onTap:()async{final t=await showModalBottomSheet<TimeOfDay>(context:context,isScrollControlled:true,useSafeArea:true,builder:(_)=>ScheduleTimePicker(initial:times[i]));if(t!=null&&mounted)setState(()=>times[i]=t);}),
-    if(widget.existing==null)OutlinedButton.icon(onPressed:times.length>=8?null:()=>setState(()=>times.add(const TimeOfDay(hour:12,minute:0))),icon:const Icon(Icons.add),label:const CareText('Add time')),ScheduleRepeat(intervalDays:intervalDays,days:days,onInterval:(v)=>setState(()=>intervalDays=v),onDay:(d,v)=>setState(()=>v?days.add(d):days.remove(d))),const SizedBox(height:14),FilledButton(onPressed:intervalDays==0&&days.isEmpty?null:(){if(!form.currentState!.validate()){setState(()=>invalidAttempt++);return;}if(form.currentState!.validate()){final unique=times.map((t)=>t.hour*60+t.minute).toSet();if(unique.length!=times.length){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Remove duplicate times before saving.')));return;}final base=DateTime.now().microsecondsSinceEpoch.toString();Navigator.pop(context,[for(final t in times)Medication(id:widget.existing?.id??'$base-${t.hour*60+t.minute}',name:name.text.trim(),ingredient:ingredient.text.trim(),instruction:instructions.text.trim(),hour:t.hour,minute:t.minute,weekdays:days.toList()..sort(),strength:strength.text.trim(),form:formName.text.trim(),startDate:dateKey(start),endDate:end==null?'':dateKey(end!),artColor:artColor,artAccent:artAccent,artForm:artForm,reason:reason.text.trim(),doseText:doseText.text.trim(),mealNote:mealNote.text.trim(),intervalDays:intervalDays)]);}},child:ValidationShake(attempt:invalidAttempt,child:const CareText('Save schedule')))]))));
+  @override void dispose(){scroll.dispose();name.dispose();ingredient.dispose();instructions.dispose();strength.dispose();formName.dispose();reason.dispose();doseText.dispose();mealNote.dispose();super.dispose();}
+  int step=0;
+  final ScrollController scroll=ScrollController();
+  String? issue;
+  void move(int value){
+   FocusScope.of(context).unfocus();
+   setState((){step=value;issue=null;});
+   if(scroll.hasClients)scroll.jumpTo(0);
+   navigationHaptic(context);
+  }
+  String? problem(){
+   if(name.text.trim().isEmpty)return 'Enter the medicine name.';
+   if(intervalDays==0&&days.isEmpty)return 'Select at least one day of the week.';
+   if(times.map((t)=>t.hour*60+t.minute).toSet().length!=times.length)return 'Remove duplicate schedule times.';
+   if(end!=null&&dateKey(end!).compareTo(dateKey(start))<0)return 'The end date cannot precede the start date.';
+   return null;
+  }
+  void next(){
+   if(step==0&&!form.currentState!.validate())return;
+   if(step==1&&problem()!=null){setState(()=>issue=problem());return;}
+   if(step<2){move(step+1);return;}
+   final error=problem();
+   if(error!=null){setState(()=>issue=error);return;}
+   final base=DateTime.now().microsecondsSinceEpoch.toString();
+   Navigator.pop(context,[for(final t in times)Medication(id:widget.existing?.id??'$base-${t.hour*60+t.minute}',name:name.text.trim(),ingredient:ingredient.text.trim(),instruction:instructions.text.trim(),hour:t.hour,minute:t.minute,weekdays:days.toList()..sort(),strength:strength.text.trim(),form:formName.text.trim(),startDate:dateKey(start),endDate:end==null?'':dateKey(end!),artColor:artColor,artAccent:artAccent,artForm:artForm,reason:reason.text.trim(),doseText:doseText.text.trim(),mealNote:mealNote.text.trim(),intervalDays:intervalDays)]);
+  }
+  Widget section(String title,String subtitle)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:Theme.of(context).textTheme.titleLarge),const SizedBox(height:4),Text(subtitle,style:Theme.of(context).textTheme.bodySmall)]);
+  Widget details()=>Form(key:form,child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+   section('Medicine details','Copy the names and instructions from the fictional sample package.'),
+   const SizedBox(height:12),
+   TextFormField(controller:name,maxLength:300,decoration:const InputDecoration(labelText:'Medicine name',prefixIcon:Icon(Icons.medication_outlined),counterText:''),validator:(v)=>v==null||v.trim().isEmpty?'Enter a name':null),
+   const SizedBox(height:10),TextFormField(controller:ingredient,decoration:const InputDecoration(labelText:'Ingredient names (optional)',helperText:'Separate multiple ingredients with +',helperMaxLines:2)),
+   const SizedBox(height:10),TextFormField(controller:strength,decoration:const InputDecoration(labelText:'Strength as printed (optional)')),
+   const SizedBox(height:10),TextFormField(controller:formName,decoration:const InputDecoration(labelText:'Form / route as printed (optional)')),
+   const SizedBox(height:10),ExpansionTile(tilePadding:EdgeInsets.zero,title:const Text('Additional instructions'),subtitle:const Text('Optional recorded information'),children:[
+    TextFormField(controller:doseText,maxLength:80,decoration:const InputDecoration(labelText:'Dose amount as prescribed')),
+    TextFormField(controller:mealNote,maxLength:100,decoration:const InputDecoration(labelText:'Food instructions as prescribed')),
+    TextFormField(controller:reason,maxLength:80,decoration:const InputDecoration(labelText:'Reason as recorded')),
+    TextFormField(controller:instructions,maxLines:3,decoration:const InputDecoration(labelText:'Other recorded instructions'))
+   ]),
+  ]));
+  Widget timing()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+   section('Schedule and recurrence','Record the intended schedule only; the app does not recommend a frequency.'),
+   const SizedBox(height:10),
+   GlassPanel(padding:const EdgeInsets.symmetric(horizontal:12,vertical:4),child:Column(children:[
+    ListTile(contentPadding:EdgeInsets.zero,title:const CareText('Schedule start'),subtitle:Text(dateKey(start)),trailing:const Icon(Icons.calendar_today),onTap:()async{final d=await showDatePicker(context:context,initialDate:start,firstDate:DateTime(1900),lastDate:DateTime(2200));if(d!=null&&mounted)setState((){start=d;if(end!=null&&dateKey(end!).compareTo(dateKey(start))<0)end=null;});}),
+    const Divider(height:1),
+    ListTile(contentPadding:EdgeInsets.zero,title:const CareText('Schedule end (optional)'),subtitle:Text(end==null?'No end date entered':dateKey(end!)),trailing:end==null?const Icon(Icons.event):IconButton(tooltip:'Clear end date',icon:const Icon(Icons.close),onPressed:()=>setState(()=>end=null)),onTap:()async{final d=await showDatePicker(context:context,initialDate:end??start,firstDate:DateTime(start.year,start.month,start.day),lastDate:DateTime(2200));if(d!=null&&mounted)setState(()=>end=d);}),
+   ])),
+   const SizedBox(height:14),Text('Scheduled times',style:Theme.of(context).textTheme.titleMedium),
+   const Text('Each time becomes a separate schedule entry. Editing may change how past records are displayed.'),
+   for(var i=0;i<times.length;i++)ListTile(contentPadding:EdgeInsets.zero,title:Text(times[i].format(context)),leading:const Icon(Icons.schedule),trailing:times.length>1?IconButton(tooltip:'Remove time',onPressed:()=>setState(()=>times.removeAt(i)),icon:const Icon(Icons.remove_circle_outline)):const Icon(Icons.edit_outlined),onTap:()async{final t=await showModalBottomSheet<TimeOfDay>(context:context,isScrollControlled:true,useSafeArea:true,builder:(_)=>ScheduleTimePicker(initial:times[i]));if(t!=null&&mounted)setState(()=>times[i]=t);}),
+   if(widget.existing==null)OutlinedButton.icon(onPressed:times.length>=8?null:()=>setState(()=>times.add(const TimeOfDay(hour:12,minute:0))),icon:const Icon(Icons.add),label:const CareText('Add time')),
+   const SizedBox(height:8),ScheduleRepeat(intervalDays:intervalDays,days:days,onInterval:(v)=>setState(()=>intervalDays=v),onDay:(d,v)=>setState(()=>v?days.add(d):days.remove(d))),
+  ]);
+  Widget review()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+   section('Review your schedule','Check every recorded field before saving.'),
+   const SizedBox(height:10),
+   GlassPanel(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    Row(children:[MedicineArt(form:artForm,color:artColor,accent:artAccent,size:64),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(name.text.trim(),style:Theme.of(context).textTheme.titleLarge),Text([ingredient.text,strength.text,formName.text].where((s)=>s.trim().isNotEmpty).join(' · '))]))]),
+    const Divider(height:20),
+    Text('From ${dateKey(start)}${end==null?'':' to ${dateKey(end!)}'}'),
+    Text(intervalDays>0?'Every $intervalDays days':days.length==7?'Every day':(days.toList()..sort()).map((d)=>const ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][d-1]).join(', ')),
+    Wrap(spacing:6,runSpacing:4,children:[for(final t in times)Chip(label:Text(t.format(context)),avatar:const Icon(Icons.schedule,size:16))]),
+    for(final entry in {'Dose amount':doseText.text,'Food instructions':mealNote.text,'Reason':reason.text,'Other instructions':instructions.text}.entries)if(entry.value.trim().isNotEmpty)...[const Divider(height:14),Text(entry.key,style:Theme.of(context).textTheme.labelLarge),Text(entry.value)],
+   ])),
+   const SizedBox(height:10),ExpansionTile(tilePadding:EdgeInsets.zero,title:const Text('Customize appearance'),subtitle:const Text('Illustration only, not medicine identification'),children:[
+    Center(child:AnimatedSwitcher(duration:MotionCore.duration(context,240),child:MedicineArt(key:ValueKey('$artForm-$artColor-$artAccent'),form:artForm,color:artColor,accent:artAccent,size:100))),
+    const SizedBox(height:8),
+    Wrap(spacing:6,runSpacing:6,children:[for(final kind in medicineForms)ChoiceChip(label:Text(kind),avatar:MedicineArt(form:kind,size:26),selected:artForm==kind,onSelected:(v){if(v)setState(()=>artForm=kind);})]),
+    const SizedBox(height:8),Wrap(spacing:5,runSpacing:5,children:[for(var i=0;i<artColors.length;i++)Semantics(label:'Appearance color ${i+1}',selected:i==artAccent,button:true,child:InkWell(onTap:()=>setState(()=>artAccent=i),child:SizedBox(width:44,height:44,child:Center(child:Container(width:31,height:31,decoration:BoxDecoration(color:artColors[i],shape:BoxShape.circle,border:Border.all(color:i==artAccent?Theme.of(context).colorScheme.primary:Theme.of(context).colorScheme.outline,width:i==artAccent?3:1)),child:i==artAccent?const Icon(Icons.check,size:17,color:Colors.black):null))))))]),
+   ]),
+   const Text('This records sample information only. It does not confirm that a dose or schedule is appropriate.'),
+  ]);
+  @override Widget build(BuildContext context){
+   final c=Theme.of(context).colorScheme;
+   return SafeArea(top:false,child:Padding(padding:EdgeInsets.only(bottom:MediaQuery.viewInsetsOf(context).bottom),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    Padding(padding:const EdgeInsets.fromLTRB(18,4,18,10),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+     Text(widget.existing==null?'Add medicine':'Edit schedule',style:Theme.of(context).textTheme.headlineSmall),
+     const SizedBox(height:9),Row(children:[for(var i=0;i<3;i++)Expanded(child:Padding(padding:const EdgeInsets.symmetric(horizontal:2),child:AnimatedContainer(duration:MotionCore.duration(context,180),height:5,decoration:BoxDecoration(color:i<=step?c.primary:c.outlineVariant,borderRadius:BorderRadius.circular(4)))))]),
+     const SizedBox(height:7),Text('Step ${step+1} of 3 · ${const ['Details','Timing','Review'][step]}',style:Theme.of(context).textTheme.labelLarge)
+    ])),
+    Flexible(child:SingleChildScrollView(controller:scroll,padding:const EdgeInsets.fromLTRB(18,4,18,16),keyboardDismissBehavior:ScrollViewKeyboardDismissBehavior.onDrag,child:[details,timing,review][step]())),
+    if(issue!=null)Padding(padding:const EdgeInsets.symmetric(horizontal:18,vertical:4),child:Text(issue!,style:TextStyle(color:c.error))),
+    Padding(padding:const EdgeInsets.fromLTRB(18,8,18,14),child:Row(children:[
+     if(step>0)...[OutlinedButton(onPressed:()=>move(step-1),child:const Text('Back')),const SizedBox(width:8)],
+     Expanded(child:FilledButton(onPressed:next,child:Text(step==2?'Save schedule':'Continue')))
+    ])),
+   ])));
+  }
 }

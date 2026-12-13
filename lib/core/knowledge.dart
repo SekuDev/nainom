@@ -96,6 +96,7 @@ class _KnowledgeSearchState extends State<KnowledgeSearch>{
  }
  Future<void> search({int requested=1,bool? browseNames,String? name,String? rxcui,String? literal})async{
  final value=name??(requested==1?query.text.trim():term);
+ if(value.isEmpty&&browseNames!=true&&rxcui==null){generation++;setState((){loading=false;data=null;parsed=null;error='Enter a medicine name, or use Browse source index under Advanced search.';});return;}
  final q=literal==null?MedicineQuery.parse(value):MedicineQuery(value,[cleanMedicineName(literal)]);
  final useNames=!q.combination&&(browseNames??names);
  final filter=requested==1&&name==null?type:requested==1&&literal!=null?type:requested==1&&value!=term?type:activeType;
