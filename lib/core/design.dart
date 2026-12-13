@@ -148,25 +148,26 @@ class ProgressOrbit extends CustomPainter{
   @override bool shouldRepaint(covariant ProgressOrbit old)=>old.fraction!=fraction;
 }
 class CareNav extends StatelessWidget {
- final int selected;final ValueChanged<int> onChange;final VoidCallback? onAdd;
- const CareNav({super.key,required this.selected,required this.onChange,this.onAdd});
+ final int selected;final ValueChanged<int> onChange;final VoidCallback? onAdd;final bool keepAddSlot;
+ const CareNav({super.key,required this.selected,required this.onChange,this.onAdd,this.keepAddSlot=false});
  static const labels=['Today','Meds','Safety','Library','More'];
  static const icons=[Icons.home_outlined,Icons.medication_outlined,Icons.shield_outlined,Icons.menu_book_outlined,Icons.grid_view_rounded];
  static const active=[Icons.home_rounded,Icons.medication_rounded,Icons.shield_rounded,Icons.menu_book_rounded,Icons.grid_view_rounded];
  @override Widget build(BuildContext context){
   final c=Theme.of(context).colorScheme;
-  final hasAdd=onAdd!=null;
+  final hasAdd=onAdd!=null||keepAddSlot;
   final count=hasAdd?6:5;
   final entries=<int>[0,1,if(hasAdd)-1,2,3,4];
   Widget item(int i,{required bool expanded}){
    final isAdd=i==-1,chosen=i==selected;
    final label=isAdd?'Add':labels[i];
-   return Semantics(key:ValueKey('nav-item-$i'),button:true,selected:!isAdd&&chosen,label:isAdd?'Add medicine':tr(context,label),
-    child:MotionSurface(radius:BorderRadius.circular(16),onTap:(){if(isAdd){onAdd!();}else if(!chosen){navigationHaptic(context);onChange(i);}},child:Padding(padding:const EdgeInsets.symmetric(horizontal:2,vertical:4),child:Column(mainAxisSize:MainAxisSize.min,children:[
-     SizedBox(height:36,child:Center(child:isAdd?Container(width:36,height:36,decoration:BoxDecoration(gradient:LinearGradient(colors:[StyleScope.of(context).colors.mid,StyleScope.of(context).colors.deep]),borderRadius:BorderRadius.circular(12)),child:const Icon(Icons.add_rounded,color:Colors.white,size:25)):Icon(chosen?active[i]:icons[i],key:ValueKey('nav-icon-$i'),color:chosen?c.primary:c.onSurfaceVariant,size:23))),
-     const SizedBox(height:3),
-     CareText(label,textAlign:TextAlign.center,maxLines:expanded?2:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:11,fontWeight:chosen||isAdd?FontWeight.w800:FontWeight.w600,color:chosen?c.primary:c.onSurfaceVariant))
-    ]))));
+   final enabled=!isAdd||onAdd!=null;
+   final content=Padding(padding:const EdgeInsets.symmetric(horizontal:2,vertical:4),child:Column(mainAxisSize:MainAxisSize.min,children:[
+    SizedBox(height:36,child:Center(child:isAdd?Container(width:36,height:36,decoration:BoxDecoration(gradient:enabled?LinearGradient(colors:[StyleScope.of(context).colors.mid,StyleScope.of(context).colors.deep]):null,color:enabled?null:c.outlineVariant,borderRadius:BorderRadius.circular(12)),child:Icon(Icons.add_rounded,color:enabled?Colors.white:c.onSurfaceVariant,size:25)):Icon(chosen?active[i]:icons[i],key:ValueKey('nav-icon-$i'),color:chosen?c.primary:c.onSurfaceVariant,size:23))),
+    const SizedBox(height:3),
+    CareText(label,textAlign:TextAlign.center,maxLines:expanded?2:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:11,fontWeight:chosen||isAdd?FontWeight.w800:FontWeight.w600,color:chosen||isAdd&&enabled?c.primary:c.onSurfaceVariant))
+   ]));
+   return Semantics(key:ValueKey('nav-item-$i'),button:true,enabled:enabled,selected:!isAdd&&chosen,label:isAdd?'Add medicine':tr(context,label),child:enabled?MotionSurface(radius:BorderRadius.circular(16),onTap:(){if(isAdd){onAdd!();}else if(!chosen){navigationHaptic(context);onChange(i);}},child:content):content);
   }
   return SafeArea(top:false,child:Padding(padding:const EdgeInsets.fromLTRB(9,4,9,7),child:GlassPanel(radius:24,padding:const EdgeInsets.all(5),child:LayoutBuilder(builder:(context,box){
    final accessible=box.maxWidth/count<44||MediaQuery.textScalerOf(context).scale(1)>1.45;

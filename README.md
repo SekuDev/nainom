@@ -95,3 +95,5 @@ Atlas refinement: local, non-identifying search suggestions; explicit submitted 
 
 ## 2.1 Atlas refinement
 Palette-aware light/dark brand header, compact dashboard, original six-part cinematic logo on deep blue with an earlier wordmark reveal, time-of-day schedule groups with log-state filters, cabinet sorting and clear-search control. No changes to reminder timing or storage schema. The schedule grouping is display-only.
+
+Atlas 2.1 stability pass: keep the central add slot fixed during saving/storage errors so all destination positions remain stable; preserve historical date selection across resume while following today on a new day; reset displayed dose filter when selecting a date. Added populated schedule and disabled-navigation geometry tests.
