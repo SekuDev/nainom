@@ -64,8 +64,8 @@ class DateStrip extends StatelessWidget {
   return GlassPanel(padding:const EdgeInsets.fromLTRB(8,9,8,9),child:Column(children:[
    Row(children:[IconButton(tooltip:'Previous week',onPressed:()=>choose(DateTime(selected.year,selected.month,selected.day-7)),icon:const Icon(Icons.chevron_left_rounded)),Expanded(child:Text(MaterialLocalizations.of(context).formatFullDate(selected),textAlign:TextAlign.center,style:const TextStyle(fontWeight:FontWeight.w700))),IconButton(tooltip:'Next week',onPressed:()=>choose(DateTime(selected.year,selected.month,selected.day+7)),icon:const Icon(Icons.chevron_right_rounded))]),
    const SizedBox(height:5),
-   Stack(children:[
-    Positioned.fill(child:GelIndicator(slot:selected.weekday-1,count:7)),
+   if(MediaQuery.textScalerOf(context).scale(1)>1.45)Wrap(spacing:6,runSpacing:6,children:[for(var i=0;i<7;i++)Builder(builder:(context){final day=DateTime(first.year,first.month,first.day+i);return ChoiceChip(label:Text(MaterialLocalizations.of(context).formatCompactDate(day)),selected:same(day,selected),onSelected:(_)=>choose(day));})])else Stack(children:[
+    Positioned.fill(child:GelIndicator(slot:selected.weekday-1,count:7,height:44)),
     Row(children:List.generate(7,(index){
      final day=DateTime(first.year,first.month,first.day+index),active=same(day,selected),now=same(day,today);
      return Expanded(child:Semantics(selected:active,button:true,label:MaterialLocalizations.of(context).formatFullDate(day)+(now?', today':''),child:MotionSurface(onTap:()=>choose(day),child:Padding(padding:const EdgeInsets.symmetric(vertical:7),child:Column(children:[

@@ -83,7 +83,7 @@ class PulseDashboard extends StatelessWidget{
  final int done,total;final String date,next;final VoidCallback onOpen;
  const PulseDashboard({super.key,required this.done,required this.total,required this.date,required this.next,required this.onOpen});
  @override Widget build(BuildContext context){
- final ratio=total==0?0.0:done/total;
+ final ratio=total<=0?0.0:(done/total).clamp(0.0,1.0).toDouble();
  final palette=StyleScope.of(context).colors;
  return Container(clipBehavior:Clip.antiAlias,decoration:BoxDecoration(borderRadius:BorderRadius.circular(30),gradient:LinearGradient(colors:[palette.deep,palette.mid,palette.deep],begin:Alignment.topLeft,end:Alignment.bottomRight),boxShadow:const [BoxShadow(color:Color(0x331559c9),blurRadius:25,offset:Offset(0,9))]),child:Stack(children:[
  Positioned.fill(child:IgnorePointer(child:TweenAnimationBuilder<double>(tween:Tween(begin:0,end:1),duration:MotionCore.duration(context,1150),builder:(context,t,_)=>CustomPaint(painter:_HeroField(t))))),
@@ -91,7 +91,19 @@ class PulseDashboard extends StatelessWidget{
  Padding(padding:const EdgeInsets.all(21),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
  Text(date,style:const TextStyle(color:Color(0xffdaedff),fontWeight:FontWeight.w700,fontSize:12)),
  const SizedBox(height:20),
- Row(children:[Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const CareText('Daily record',style:TextStyle(color:Color(0xffdbeeff),fontWeight:FontWeight.w700)),const SizedBox(height:3),MotionValue(value:'$done / $total',style:const TextStyle(fontFamily:'Jakarta',fontSize:38,fontWeight:FontWeight.w800,color:Colors.white,letterSpacing:-2)),CareText(total==0?'No doses scheduled':'Doses logged',style:const TextStyle(color:Colors.white,fontSize:13))])),const SizedBox(width:12),SizedBox(width:108,height:108,child:TweenAnimationBuilder<double>(tween:Tween(end:ratio),duration:MotionCore.duration(context,850),curve:Curves.easeOutCubic,builder:(context,t,_)=>Stack(alignment:Alignment.center,children:[CustomPaint(size:const Size(108,108),painter:_DialPainter(t,palette.light)),Text(total==0?'—':'${(100*ratio).round()}%',style:const TextStyle(color:Colors.white,fontFamily:'Jakarta',fontSize:23,fontWeight:FontWeight.w800))]))) ]),
+ LayoutBuilder(builder:(context,box){
+  final scale=MediaQuery.textScalerOf(context).scale(1),stacked=box.maxWidth<210||scale>1.35;
+  final summary=Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+   const CareText('Daily record',style:TextStyle(color:Color(0xffdbeeff),fontWeight:FontWeight.w700)),const SizedBox(height:3),
+   MotionValue(value:total==0?'0': '$done / $total',style:TextStyle(fontFamily:'Jakarta',fontSize:stacked?32:38,fontWeight:FontWeight.w800,color:Colors.white,letterSpacing:-1)),
+   CareText(total==0?'No doses scheduled':'Doses logged',style:const TextStyle(color:Colors.white,fontSize:13))
+  ]);
+  final dial=Semantics(label:total==0?'No scheduled doses':'${(100*ratio).round()} percent logged',child:SizedBox(width:112,height:112,child:TweenAnimationBuilder<double>(tween:Tween(end:ratio),duration:MotionCore.duration(context,850),curve:Curves.easeOutCubic,builder:(context,t,_)=>Stack(alignment:Alignment.center,children:[
+   CustomPaint(size:const Size(112,112),painter:_DialPainter(t,palette.light)),
+   Padding(padding:const EdgeInsets.all(22),child:FittedBox(fit:BoxFit.scaleDown,child:Text(total==0?'None':'${(100*ratio).round()}%',style:const TextStyle(color:Colors.white,fontFamily:'Jakarta',fontSize:23,fontWeight:FontWeight.w800))))
+  ]))));
+  return stacked?Column(key:const ValueKey('dashboard-stacked'),crossAxisAlignment:CrossAxisAlignment.start,children:[summary,const SizedBox(height:12),Center(child:dial)]):Row(children:[Expanded(child:summary),const SizedBox(width:12),dial]);
+ }),
  const SizedBox(height:19),
  MotionSurface(onTap:onOpen,radius:BorderRadius.circular(18),child:Container(padding:const EdgeInsets.all(13),decoration:BoxDecoration(color:Colors.white.withOpacity(.12),border:Border.all(color:Colors.white24),borderRadius:BorderRadius.circular(18)),child:Row(children:[const Icon(Icons.schedule_rounded,color:Colors.white),const SizedBox(width:10),Expanded(child:CareText(next,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w700))),const Icon(Icons.chevron_right,color:Colors.white)])))
  ]))
@@ -146,7 +158,7 @@ class FeatureTile extends StatelessWidget{
 }
 class FeatureGrid extends StatelessWidget{
  final List<Widget> items;const FeatureGrid({super.key,required this.items});
- @override Widget build(BuildContext context)=>LayoutBuilder(builder:(context,box){final n=box.maxWidth>560?3:MediaQuery.textScalerOf(context).scale(1)>1.35?1:2;final width=(box.maxWidth-10*(n-1))/n;return Wrap(spacing:10,runSpacing:10,children:[for(final item in items)SizedBox(width:width,child:item)]);});
+ @override Widget build(BuildContext context)=>LayoutBuilder(builder:(context,box){final n=MediaQuery.textScalerOf(context).scale(1)>1.35||box.maxWidth<280?1:box.maxWidth>560?3:2;final width=(box.maxWidth-10*(n-1))/n;return Wrap(spacing:10,runSpacing:10,children:[for(final item in items)SizedBox(width:width,child:item)]);});
 }
 
 class SampleDay extends StatefulWidget{

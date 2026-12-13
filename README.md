@@ -75,3 +75,5 @@ Prism final rendering pass adds palette-aware GPU highlights, a curved organic g
 Fixed the shared press wrapper dropping tight constraints into a loose Stack, which displaced selector icons to the left on actual hardware. Gel geometry now follows measured track bounds, nav uses fixed aligned icon wells, large text/narrow layouts use wrapped navigation, and the content viewport ends above the dock. Added coordinate assertions at five widths; native visual confirmation remains necessary.
 
 1.9.1 follow-up: scrollable profile controls, no-schedule heatmap, keyboard-safe tool sheet, focused input border, current-content entrance without fade, and a conservative per-ID audit of the 1,000-item proposal register. Automated tests do not substitute for Android visual checks.
+
+Prism responsive follow-up: adaptive daily summary and date controls, month navigation consistent with selected day, local offline-label search/sort, improved reader search and warning typography, accessible time wheel. Added targeted real-motion rapid selection tests alongside the 1,000-style reduced-motion smoke matrix.

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'glass.dart';
 import 'motion.dart';
 import 'visual.dart';
@@ -16,9 +15,10 @@ class _ScheduleTimePickerState extends State<ScheduleTimePicker>{
  @override void dispose(){h.dispose();m.dispose();super.dispose();}
  Widget wheel(FixedExtentScrollController controller,int count,int selected,ValueChanged<int> onChange){
   final c=Theme.of(context).colorScheme;
+  final step=MediaQuery.textScalerOf(context).scale(1)>1.4?72.0:48.0;
   return Expanded(child:Stack(alignment:Alignment.center,children:[
-   Positioned(left:5,right:5,child:GlassPanel(radius:17,padding:const EdgeInsets.symmetric(vertical:24),child:const SizedBox())),
-   ListWheelScrollView.useDelegate(controller:controller,itemExtent:48,diameterRatio:1.7,perspective:.003,physics:const FixedExtentScrollPhysics(),onSelectedItemChanged:(i){onChange(i);navigationHaptic(context);},childDelegate:ListWheelChildBuilderDelegate(childCount:count,builder:(context,i)=>Center(child:AnimatedDefaultTextStyle(duration:MotionCore.duration(context,130),style:TextStyle(fontSize:i==selected?28:20,fontWeight:i==selected?FontWeight.w800:FontWeight.w400,color:i==selected?c.primary:c.onSurfaceVariant,fontFamily:'Jakarta'),child:Text(i.toString().padLeft(2,'0'))))))
+   Positioned(left:5,right:5,child:GlassPanel(radius:17,padding:EdgeInsets.symmetric(vertical:step/2),child:const SizedBox())),
+   ListWheelScrollView.useDelegate(controller:controller,itemExtent:step,diameterRatio:1.7,perspective:.003,physics:const FixedExtentScrollPhysics(),onSelectedItemChanged:(i){onChange(i);navigationHaptic(context);},childDelegate:ListWheelChildBuilderDelegate(childCount:count,builder:(context,i)=>Center(child:AnimatedDefaultTextStyle(duration:MotionCore.duration(context,130),style:TextStyle(fontSize:i==selected?28:20,fontWeight:i==selected?FontWeight.w800:FontWeight.w400,color:i==selected?c.primary:c.onSurfaceVariant,fontFamily:'Jakarta'),child:Text(i.toString().padLeft(2,'0'))))))
   ]));
  }
  @override Widget build(BuildContext context){
@@ -29,7 +29,7 @@ class _ScheduleTimePickerState extends State<ScheduleTimePicker>{
    const SizedBox(height:8),const Row(children:[Expanded(child:Center(child:Text('Hour (24-hour)'))),Expanded(child:Center(child:Text('Minute')))]),
    SizedBox(height:175,child:Row(children:[wheel(h,24,hour,(i)=>setState(()=>hour=i)),const Text(':',style:TextStyle(fontSize:24,fontWeight:FontWeight.bold)),wheel(m,60,minute,(i)=>setState(()=>minute=i))])),
    TextButton.icon(onPressed:()async{final next=await showTimePicker(context:context,initialTime:time,initialEntryMode:TimePickerEntryMode.input);if(next!=null&&mounted){h.jumpToItem(next.hour);m.jumpToItem(next.minute);setState((){hour=next.hour;minute=next.minute;});}},icon:const Icon(Icons.keyboard_outlined),label:const Text('Enter time with keyboard')),
-   FilledButton(onPressed:()=>Navigator.pop(context,time),child:const Text('Confirm time'))
+   FilledButton(onPressed:(){final selectedHour=h.hasClients?h.selectedItem:hour;final selectedMinute=m.hasClients?m.selectedItem:minute;Navigator.pop(context,TimeOfDay(hour:selectedHour,minute:selectedMinute));},child:const Text('Confirm time'))
   ]))));
  }
 }

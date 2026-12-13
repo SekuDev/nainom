@@ -8,3 +8,6 @@ The 1,000 scoped proposals in PRISM_1000.md are not 1,000 independently shipped 
 All 1,000 numbered entries checked for presence and mapped to a conservative audit register. 95 entries have candidate source evidence, 905 remain open without item-specific evidence. SOURCE_EVIDENCE is not acceptance or device verification. The mappings are a triage aid, not an assertion that an idea's full acceptance criterion is met. Shared alignment fix, scroll-safe navigation and contrast/geometry tests added; see PRISM_1000_AUDIT.tsv.
 
 Added a rendered widget smoke matrix for all 1,000 appearance IDs, alternating brightness, screen widths and text scale, checking selected nav icon and Kap geometry. This does not complete the 1,000 proposal register or verify real GPU performance.
+
+## Responsive workflow follow-up
+Added a stacked dashboard for narrow or large-text layouts, fitted progress labels, responsive week/month selection, month-end clamping, date jump, today outline, accessible time-wheel row heights and explicit final wheel selection, offline label search and sorting, and automatic expansion of matching source sections. Reader text sizing also applies to boxed warnings. Added targeted responsive and rapid-input tests with motion enabled. These address parts of the proposal register, not all acceptance criteria; actual device checks remain open.
