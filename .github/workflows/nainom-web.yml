@@ -2,7 +2,7 @@ name: Nainom Web
 on:
   push:
     branches: [continuum-web]
-    paths: ['web/**', '.github/workflows/nainom-web.yml']
+    paths: ['web/**', 'netlify.toml', '.github/workflows/nainom-web.yml']
   pull_request:
     paths: ['web/**', '.github/workflows/nainom-web.yml']
   workflow_dispatch:
@@ -18,23 +18,18 @@ jobs:
       - run: node --input-type=module --check < web/app.js
       - run: node --check web/sw.js
       - run: python -m json.tool web/manifest.webmanifest > /dev/null
+      - run: node web/build.mjs
       - run: npm install --no-save --no-package-lock playwright
       - run: npx playwright install --with-deps chromium
       - run: |
-          python -m http.server 8080 --bind 127.0.0.1 --directory web > /tmp/nainom-http.log 2>&1 &
+          python -m http.server 8080 --bind 127.0.0.1 --directory web-dist > /tmp/nainom-http.log 2>&1 &
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8080/ > /dev/null && break; sleep 1; done
           node web/browser.test.mjs
+          node web/update.test.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: nainom-web
-          path: |
-            web/index.html
-            web/styles.css
-            web/app.js
-            web/engine.mjs
-            web/icon.svg
-            web/manifest.webmanifest
-            web/sw.js
+          path: web-dist/
       - uses: actions/upload-artifact@v4
         if: always()
         with:
