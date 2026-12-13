@@ -1,0 +1,31 @@
+name: Nainom Web
+on:
+  push:
+    branches: [continuum-web]
+    paths: ['web/**', '.github/workflows/nainom-web.yml']
+  pull_request:
+    paths: ['web/**', '.github/workflows/nainom-web.yml']
+  workflow_dispatch:
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test web/engine.test.mjs
+      - run: node --input-type=module --check < web/app.js
+      - run: node --check web/sw.js
+      - run: python -m json.tool web/manifest.webmanifest > /dev/null
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nainom-web
+          path: |
+            web/index.html
+            web/styles.css
+            web/app.js
+            web/engine.mjs
+            web/icon.svg
+            web/manifest.webmanifest
+            web/sw.js
