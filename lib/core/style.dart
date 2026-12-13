@@ -22,7 +22,7 @@ const careMotions=['Signature','Swift','Cinematic','Soft','Precision'];
 const careAmbiences=['Aurora','Orbit','Tidal','Still'];
 class CareStyle {
  final int palette,material,motion,ambience;
- const CareStyle({this.palette=0,this.material=0,this.motion=0,this.ambience=0});
+ const CareStyle({this.palette=0,this.material=0,this.motion=0,this.ambience=0}):assert(palette>=0&&palette<10),assert(material>=0&&material<5),assert(motion>=0&&motion<5),assert(ambience>=0&&ambience<4);
  static const total=1000;
  CarePalette get colors=>carePalettes[palette];
  double get durationFactor=>const [1.0,.65,1.3,.9,.48][motion];

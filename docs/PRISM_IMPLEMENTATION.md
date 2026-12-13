@@ -6,3 +6,5 @@ The 1,000 scoped proposals in PRISM_1000.md are not 1,000 independently shipped 
 
 ## 1.9.1 repair audit
 All 1,000 numbered entries checked for presence and mapped to a conservative audit register. 95 entries have candidate source evidence, 905 remain open without item-specific evidence. SOURCE_EVIDENCE is not acceptance or device verification. The mappings are a triage aid, not an assertion that an idea's full acceptance criterion is met. Shared alignment fix, scroll-safe navigation and contrast/geometry tests added; see PRISM_1000_AUDIT.tsv.
+
+Added a rendered widget smoke matrix for all 1,000 appearance IDs, alternating brightness, screen widths and text scale, checking selected nav icon and Kap geometry. This does not complete the 1,000 proposal register or verify real GPU performance.
