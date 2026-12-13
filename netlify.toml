@@ -1,0 +1,5 @@
+[build]
+  command = "node web/build.mjs"
+  publish = "web-dist"
+[build.environment]
+  NODE_VERSION = "22"
