@@ -23,7 +23,8 @@ class LabelResult {
 List<LabelResult> parseLabels(String body){
  final decoded=jsonDecode(body) as Map<String,dynamic>;
  final rows=decoded['data'] as List;
- return rows.whereType<Map<String,dynamic>>().where((r)=>r['title'] is String&&r['setid'] is String&&exactSetId(r['setid'] as String)).map((r)=>LabelResult(r['title'] as String,r['setid'] as String,r['published_date']?.toString()??'Not supplied',sourceName:r['source_name']?.toString()??'DailyMed',ingredients:strings(r['ingredients']))).toList();
+ final seen=<String>{};
+ return rows.whereType<Map<String,dynamic>>().where((r)=>r['title'] is String&&r['setid'] is String&&exactSetId(r['setid'] as String)&&seen.add((r['setid'] as String).toLowerCase())).map((r)=>LabelResult(r['title'] as String,r['setid'] as String,r['published_date']?.toString()??'Not supplied',sourceName:r['source_name']?.toString()??'DailyMed',ingredients:strings(r['ingredients']))).toList();
 }
 class IndexName{
  final String name,type;
@@ -46,6 +47,7 @@ Future<IndexPageData> fetchIndex(String term,{required int page,required bool na
  final uri=Uri.https('dailymed.nlm.nih.gov','/dailymed/services/v2/${names?'drugnames':'spls'}.json',{'pagesize':'30','page':'$page',if(term.isNotEmpty)'drug_name':term,if(rxcui!=null)'rxcui':rxcui,if(term.isNotEmpty)'name_type':type});
  final req=await http.getUrl(uri).timeout(const Duration(seconds:15));req.followRedirects=false;
  final res=await req.close().timeout(const Duration(seconds:15));
+ if(res.statusCode==404)return const IndexPageData(total:0,pages:0);
  if(res.statusCode!=200)throw HttpException('Reference service unavailable');
  final bytes=<int>[];
  await for(final chunk in res.timeout(const Duration(seconds:15))){bytes.addAll(chunk);if(bytes.length>3000000)throw const FormatException('Response too large');}
@@ -54,8 +56,14 @@ Future<IndexPageData> fetchIndex(String term,{required int page,required bool na
 }
 Future<List<LabelResult>> searchLabels(String name)async=>(await fetchIndex(name,page:1,names:false)).labels;
 
+typedef IndexLoader=Future<IndexPageData> Function(String term,{required int page,required bool names,String type,String? rxcui});
+typedef CombinationLoader=Future<CombinationPage> Function(MedicineQuery query,int page);
+typedef RxLoader=Future<List<RxName>> Function(String term);
+
 class KnowledgeSearch extends StatefulWidget{
- const KnowledgeSearch({super.key});
+ final IndexLoader indexLoader;final CombinationLoader combinationLoader;final RxLoader rxLoader;
+ final Future<List<LabelResult>> Function()? savedLoader;
+ const KnowledgeSearch({super.key,this.indexLoader=fetchIndex,this.combinationLoader=fetchCombination,this.rxLoader=fetchRxNames,this.savedLoader});
  @override State<KnowledgeSearch> createState()=>_KnowledgeSearchState();
 }
 class _KnowledgeSearchState extends State<KnowledgeSearch>{
@@ -74,9 +82,10 @@ class _KnowledgeSearchState extends State<KnowledgeSearch>{
  // Search history is session-only: never persist typed medical search terms.
  @override void dispose(){query.dispose();super.dispose();}
  Future<void> loadSaved()async{
- try{final prefs=await SharedPreferences.getInstance();final raw=await RecordStore.readTool(prefs,'saved_labels_v2');final list=parseLabels(jsonEncode({'data':jsonDecode(raw)}));if(mounted)setState((){for(final r in list){saved[r.setId]=r;}savedReady=true;});}
+ try{final list=widget.savedLoader!=null?await widget.savedLoader!():await readSaved();if(mounted)setState((){for(final r in list){saved[r.setId]=r;}savedReady=true;});}
  catch(_){if(mounted)setState(()=>savedError=true);}
  }
+ Future<List<LabelResult>> readSaved()async{final prefs=await SharedPreferences.getInstance();final raw=await RecordStore.readTool(prefs,'saved_labels_v2');return parseLabels(jsonEncode({'data':jsonDecode(raw)}));}
  Future<void> favorite(LabelResult r)async{
  if(saving||!savedReady)return;
  setState(()=>saving=true);
@@ -89,19 +98,19 @@ class _KnowledgeSearchState extends State<KnowledgeSearch>{
  final value=name??(requested==1?query.text.trim():term);
  final q=literal==null?MedicineQuery.parse(value):MedicineQuery(value,[cleanMedicineName(literal)]);
  final useNames=!q.combination&&(browseNames??names);
- final filter=requested==1?type:activeType;
+ final filter=requested==1&&name==null?type:requested==1&&literal!=null?type:requested==1&&value!=term?type:activeType;
  final code=rxcui;
- if(value.length>150||literal==null&&value.isNotEmpty&&!q.valid){setState(()=>error='Enter up to five medicine names, separated by +, or a single brand.');return;}
+ if(value.length>150||literal==null&&value.isNotEmpty&&!q.valid){generation++;setState((){loading=false;data=null;parsed=null;showSaved=false;rxRows=[];rxLoading=false;error='Enter up to five medicine names, separated by +, or use literal search for a printed brand name.';});return;}
  FocusScope.of(context).unfocus();
  final ticket=++generation;
  setState((){loading=true;error=null;showSaved=false;names=useNames;data=null;term=value;activeType=filter;page=requested;parsed=q;combinationMode=q.combination&&code==null;activeRxcui=code;activeLiteral=literal;rxRows=[];rxError=null;rxLoading=false;rxAttempted=false;if(value.isNotEmpty){recent.remove(value);recent.insert(0,value);if(recent.length>5)recent.removeLast();}});
  try{
   IndexPageData result;
   if(q.combination&&code==null){
-   final found=await fetchCombination(q,requested);
+   final found=await widget.combinationLoader(q,requested);
    result=IndexPageData(total:found.sourceTotal,pages:((found.sourceTotal+24)~/25).clamp(0,40).toInt(),labels:found.candidates.map((r)=>LabelResult(r.title,r.id,r.effective,sourceName:'openFDA',ingredients:r.substances)).toList());
   }else{
-   result=await fetchIndex(code!=null?'':literal??q.sourceTerm,page:requested,names:useNames,type:filter,rxcui:code);
+   result=await widget.indexLoader(code!=null?'':literal??q.sourceTerm,page:requested,names:useNames,type:filter,rxcui:code);
   }
   if(mounted&&ticket==generation)setState(()=>data=result);
  }catch(_){if(mounted&&ticket==generation)setState(()=>error='Could not retrieve source records. Check your connection and retry.');}
@@ -111,7 +120,7 @@ class _KnowledgeSearchState extends State<KnowledgeSearch>{
   final q=parsed;if(q==null||!q.valid||rxLoading)return;
   final ticket=generation;
   setState((){rxLoading=true;rxAttempted=true;rxError=null;rxRows=[];});
-  try{final rows=await fetchRxNames(q.sourceTerm);if(mounted&&ticket==generation)setState(()=>rxRows=rows);}
+  try{final rows=await widget.rxLoader(q.sourceTerm);if(mounted&&ticket==generation)setState(()=>rxRows=rows);}
   catch(_){if(mounted&&ticket==generation)setState(()=>rxError='RxNorm lookup unavailable. Try again later.');}
   finally{if(mounted&&ticket==generation)setState(()=>rxLoading=false);}
  }
@@ -122,6 +131,8 @@ class _KnowledgeSearchState extends State<KnowledgeSearch>{
  final c=Theme.of(context).colorScheme,q=parsed;
  final rows=showSaved?saved.values.toList():data?.labels??const <LabelResult>[];
  final hasResults=data!=null||loading||error!=null||showSaved;
+ final knownCombination=q!=null&&q.combination&&q.ingredients.length==2&&q.ingredients.toSet().containsAll(['ibuprofen','acetaminophen']);
+ final showKnown=!showSaved&&knownCombination&&activeRxcui==null&&!rows.any((r)=>r.setId.toLowerCase()=='55cd65fc-91bf-4979-e063-6294a90ab9b7');
  return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
   GlassPanel(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
    Text('Find a medicine',style:Theme.of(context).textTheme.headlineSmall),
@@ -136,7 +147,7 @@ class _KnowledgeSearchState extends State<KnowledgeSearch>{
    ],
    const SizedBox(height:5),ExpansionTile(tilePadding:EdgeInsets.zero,childrenPadding:EdgeInsets.zero,title:const Text('Advanced search'),subtitle:const Text('Browse names or narrow a single name'),children:[
     Wrap(spacing:7,runSpacing:6,children:[for(final e in [('both','All names'),('g','Generic'),('b','Brand')])ChoiceChip(label:Text(e.$2),selected:type==e.$1,onSelected:loading?null:(v){if(v)setState(()=>type=e.$1);})]),
-    Wrap(spacing:8,runSpacing:6,children:[OutlinedButton(onPressed:loading?null:()=>search(browseNames:true),child:const Text('Find names')),TextButton(onPressed:loading?null:(){query.clear();search(browseNames:true,name:'');},child:const Text('Browse source index'))]),
+    Wrap(spacing:8,runSpacing:6,children:[OutlinedButton(onPressed:loading?null:()=>search(browseNames:true),child:const Text('Find names')),TextButton(onPressed:loading?null:(){query.clear();search(browseNames:true,name:'');},child:const Text('Browse source index')),TextButton(onPressed:loading?null:(){final value=query.text.trim();if(value.isNotEmpty)search(browseNames:false,name:value,literal:value);},child:const Text('Search exact printed name'))]),
     const Text('Name-type filters apply to single-name searches. Ingredient combinations use a separate source search.')
    ]),
    const Text('Search terms go to public US reference services. Do not enter personal details.',style:TextStyle(fontSize:12))
@@ -171,9 +182,10 @@ class _KnowledgeSearchState extends State<KnowledgeSearch>{
    const SizedBox(height:6),OutlinedButton.icon(onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>LabelDetailPage(title:r.title,setId:r.setId,published:r.published,source:r.url,discoverySource:r.sourceName))),icon:const Icon(Icons.article_outlined),label:const Text('Read official label'))
   ]))),
   if(!showSaved&&data!=null&&data!.pages>1)Wrap(alignment:WrapAlignment.spaceBetween,crossAxisAlignment:WrapCrossAlignment.center,spacing:8,runSpacing:6,children:[OutlinedButton.icon(onPressed:page>1&&!loading?()=>search(requested:page-1,name:term,rxcui:activeRxcui,literal:activeLiteral):null,icon:const Icon(Icons.chevron_left),label:const Text('Previous')),Text('$page / ${data!.pages}'),OutlinedButton(onPressed:page<data!.pages&&!loading?()=>search(requested:page+1,name:term,rxcui:activeRxcui,literal:activeLiteral):null,child:const Text('Next page'))]),
-  if(!showSaved&&q!=null&&q.combination&&q.ingredients.toSet().containsAll(['ibuprofen','acetaminophen'])&&q.ingredients.length==2&&activeRxcui==null)...[
+  if(showKnown)...[
    const SizedBox(height:8),GlassPanel(padding:const EdgeInsets.all(13),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Known US reference',style:TextStyle(fontWeight:FontWeight.bold)),const Text('Advil Dual Action with Acetaminophen: an independently located DailyMed label for these ingredient names. Not a search result or a local brand match. The current label is fetched when opened.'),TextButton.icon(onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>LabelDetailPage(title:'Advil Dual Action with Acetaminophen',setId:'55cd65fc-91bf-4979-e063-6294a90ab9b7',published:'Reference link',source:Uri.https('dailymed.nlm.nih.gov','/dailymed/drugInfo.cfm',{'setid':'55cd65fc-91bf-4979-e063-6294a90ab9b7'}),discoverySource:'Curated DailyMed reference'))),icon:const Icon(Icons.article_outlined),label:const Text('Open reference label'))]))
   ],
+  if(!showSaved&&q!=null&&q.valid&&activeRxcui==null&&error!=null)TextButton.icon(onPressed:rxLoading?null:lookupRx,icon:const Icon(Icons.manage_search),label:const Text('Try RxNorm instead')),
   if(!showSaved&&rxLoading)const LinearProgressIndicator(),
   if(!showSaved&&rxError!=null)Text(rxError!),
   if(!showSaved&&rxAttempted&&!rxLoading&&rxError==null)...[
@@ -184,7 +196,7 @@ class _KnowledgeSearchState extends State<KnowledgeSearch>{
   ],
   const SizedBox(height:16),Text('Your reference tools',style:Theme.of(context).textTheme.titleLarge),const SizedBox(height:8),
   ToolTile(icon:Icons.list_alt_rounded,title:'Browse medicine names',subtitle:'${referenceNames.length} local search shortcuts',onTap:()async{final name=await showModalBottomSheet<String>(context:context,isScrollControlled:true,useSafeArea:true,builder:(_)=>const ReferenceNames());if(name!=null&&mounted)chooseTerm(name);}),
-  const SizedBox(height:8),ToolTile(icon:Icons.bookmark_outline,title:'Saved references',subtitle:'${saved.length} bookmarked product labels',onTap:()=>setState(()=>showSaved=!showSaved)),
+  const SizedBox(height:8),ToolTile(icon:Icons.bookmark_outline,title:'Saved references',subtitle:'${saved.length} bookmarked product labels',onTap:(){setState(()=>showSaved=!showSaved);}),
   const SizedBox(height:8),ToolTile(icon:Icons.offline_pin_outlined,title:'Offline library',subtitle:'Open stored source snapshots',onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const OfflineLibrary()))),
   if(savedError)const Text('Saved references could not be loaded. Saving is disabled.'),
   if(recent.isNotEmpty)...[const SizedBox(height:12),Row(children:[Expanded(child:Text('Recent searches (this session)',style:Theme.of(context).textTheme.titleMedium)),TextButton(onPressed:()=>setState(()=>recent=[]),child:const Text('Clear'))]),Wrap(spacing:6,runSpacing:5,children:[for(final name in recent)ActionChip(label:Text(name),onPressed:()=>chooseTerm(name))])],
