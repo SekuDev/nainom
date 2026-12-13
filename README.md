@@ -80,3 +80,5 @@ Prism responsive follow-up: adaptive daily summary and date controls, month navi
 
 ## 2.0 Atlas medicine finder
 Results-first reference workflow: default product labels, normalized international names, bounded multi-ingredient openFDA queries with exact metadata-set postfiltering, separate RxNorm candidate discovery and RXCUI DailyMed lookup, source attribution and ingredient chips, session-only recent searches, direct local registration portal. Zero matches and service failure remain distinct. Candidate metadata is not a guarantee of exact product identity or local registration. Live device/source integration requires verification.
+
+Atlas second pass: exact entered ingredient overlap across separate entries (including combinations and listed naming aliases); source provenance in reader; explicit known DailyMed reference for the reported ibuprofen/acetaminophen query, independent of search results; literal source-name lookup; label contents index; compact app header, responsive page width and scroll keyboard dismissal. No clinical rule coverage expansion or compatibility clearance.

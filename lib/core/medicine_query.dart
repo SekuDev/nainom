@@ -15,7 +15,7 @@ class MedicineQuery{
  const MedicineQuery(this.original,this.ingredients);
  factory MedicineQuery.parse(String text){
   final normalized=normalizeMedicineName(text);
-  final pieces=normalized.split(RegExp(r'\s*(?:\+|/|,|;|\band\b|&)\s*',caseSensitive:false));
+  final pieces=normalized.split(RegExp(r'\s*(?:\+|/|,|;)\s*',caseSensitive:false));
   return MedicineQuery(text.trim(),pieces.map(normalizeMedicineName).where((s)=>s.isNotEmpty).toSet().toList());
  }
  bool get combination=>ingredients.length>1;

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'motion.dart';
 import 'language.dart';
+import 'medicine_query.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class LabelRule {
@@ -22,11 +23,28 @@ const labelRules=<LabelRule>[
   LabelRule('warfarin','diclofenac','Bleeding risk in US label','Concurrent use increases bleeding risk.','8eddba53-19c4-411b-b0d4-cb2f948ba125'),
 ];
 String canonicalIngredient(String s){
- final v=s.toLowerCase().trim().replaceAll(RegExp(r'\s+'),' ');
- return const {'sildenafil citrate':'sildenafil','warfarin sodium':'warfarin','paracetamol':'acetaminophen','glyceryl trinitrate':'nitroglycerin' }[v]??v;
+ final v=cleanMedicineName(s);
+ return const {'sildenafil citrate':'sildenafil','warfarin sodium':'warfarin'}[v]??normalizeMedicineName(v);
+}
+Set<String> enteredIngredientNames(String value){
+ final q=MedicineQuery.parse(value);
+ if(!q.valid)return {};
+ return q.ingredients.map(canonicalIngredient).toSet();
+}
+class IngredientOverlap{
+ final int first,second;final Set<String> shared;
+ const IngredientOverlap(this.first,this.second,this.shared);
+}
+List<IngredientOverlap> ingredientOverlaps(List<String> entries){
+ final normalized=entries.map(enteredIngredientNames).toList(),result=<IngredientOverlap>[];
+ for(var a=0;a<normalized.length;a++)for(var b=a+1;b<normalized.length;b++){
+  final shared=normalized[a].intersection(normalized[b]);
+  if(shared.isNotEmpty)result.add(IngredientOverlap(a,b,shared));
+ }
+ return result;
 }
 List<LabelRule> reviewLabelRules(Iterable<String> ingredients){
- final names=ingredients.expand((s)=>s.split(RegExp(r'[,/;+]'))).map(canonicalIngredient).where((s)=>s.isNotEmpty).toSet();
+ final names=ingredients.expand(enteredIngredientNames).toSet();
  return labelRules.where((r)=>names.contains(r.a)&&names.contains(r.b)).toList();
 }
 class SafetyRulePanel extends StatelessWidget{
