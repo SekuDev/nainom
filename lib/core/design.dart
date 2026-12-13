@@ -148,26 +148,35 @@ class ProgressOrbit extends CustomPainter{
   @override bool shouldRepaint(covariant ProgressOrbit old)=>old.fraction!=fraction;
 }
 class CareNav extends StatelessWidget {
-  final int selected;final ValueChanged<int> onChange;final VoidCallback? onAdd;
-  const CareNav({super.key,required this.selected,required this.onChange,this.onAdd});
-  static const labels=['Today','Meds','Safety','Library','More'];
-  static const icons=[Icons.home_outlined,Icons.medication_outlined,Icons.shield_outlined,Icons.menu_book_outlined,Icons.grid_view_rounded];
-  static const active=[Icons.home_rounded,Icons.medication_rounded,Icons.shield_rounded,Icons.menu_book_rounded,Icons.grid_view_rounded];
-  @override Widget build(BuildContext context){
-    final c=Theme.of(context).colorScheme;
-    Widget nav(int i)=>Expanded(child:Semantics(selected:selected==i,button:true,label:tr(context,labels[i]),child:MotionSurface(onTap:(){if(selected!=i){navigationHaptic(context);onChange(i);}},child:Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Column(mainAxisSize:MainAxisSize.min,children:[
-      SizedBox(height:32,child:AnimatedSwitcher(duration:MotionCore.duration(context,180),transitionBuilder:(child,a)=>ScaleTransition(scale:Tween<double>(begin:.85,end:1).animate(a),child:child),child:Icon(selected==i?active[i]:icons[i],key:ValueKey(selected==i),color:selected==i?c.primary:c.onSurfaceVariant,size:23))),
-      const SizedBox(height:4),CareText(labels[i],maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:10,fontWeight:selected==i?FontWeight.w800:FontWeight.w600,color:selected==i?c.primary:c.onSurfaceVariant))
-    ])))));
-    final hasAdd=onAdd!=null;
-    return SafeArea(top:false,child:Padding(padding:const EdgeInsets.fromLTRB(9,4,9,7),child:GlassPanel(blur:true,radius:28,padding:const EdgeInsets.all(6),child:Stack(children:[
-      Positioned.fill(child:GelIndicator(slot:selected+(hasAdd&&selected>=2?1:0),count:hasAdd?6:5)),
-      Row(children:[nav(0),nav(1),
-      if(hasAdd)Expanded(child:Semantics(button:true,label:'Add medicine',child:MotionSurface(onTap:onAdd!,child:Padding(padding:const EdgeInsets.symmetric(horizontal:3),child:Column(mainAxisSize:MainAxisSize.min,children:[
-        Container(width:42,height:42,decoration:BoxDecoration(gradient:LinearGradient(colors:[StyleScope.of(context).colors.mid,StyleScope.of(context).colors.deep],begin:Alignment.topLeft,end:Alignment.bottomRight),borderRadius:BorderRadius.circular(16),border:Border.all(color:Colors.white54),boxShadow:const [BoxShadow(color:Color(0x551559c9),blurRadius:10,offset:Offset(0,3))]),child:const Icon(Icons.add_rounded,color:Colors.white,size:28)),const SizedBox(height:2),const CareText('Add',style:TextStyle(fontSize:10,fontWeight:FontWeight.bold))
-      ]))))),nav(2),nav(3),nav(4)])
+ final int selected;final ValueChanged<int> onChange;final VoidCallback? onAdd;
+ const CareNav({super.key,required this.selected,required this.onChange,this.onAdd});
+ static const labels=['Today','Meds','Safety','Library','More'];
+ static const icons=[Icons.home_outlined,Icons.medication_outlined,Icons.shield_outlined,Icons.menu_book_outlined,Icons.grid_view_rounded];
+ static const active=[Icons.home_rounded,Icons.medication_rounded,Icons.shield_rounded,Icons.menu_book_rounded,Icons.grid_view_rounded];
+ @override Widget build(BuildContext context){
+  final c=Theme.of(context).colorScheme;
+  final hasAdd=onAdd!=null;
+  final count=hasAdd?6:5;
+  final entries=<int>[0,1,if(hasAdd)-1,2,3,4];
+  Widget item(int i,{required bool expanded}){
+   final isAdd=i==-1,chosen=i==selected;
+   final label=isAdd?'Add':labels[i];
+   return Semantics(key:ValueKey('nav-item-$i'),button:true,selected:!isAdd&&chosen,label:isAdd?'Add medicine':tr(context,label),excludeSemantics:true,
+    child:MotionSurface(radius:BorderRadius.circular(16),onTap:(){if(isAdd){onAdd!();}else if(!chosen){navigationHaptic(context);onChange(i);}},child:Padding(padding:const EdgeInsets.symmetric(horizontal:2,vertical:4),child:Column(mainAxisSize:MainAxisSize.min,children:[
+     SizedBox(height:36,child:Center(child:isAdd?Container(width:36,height:36,decoration:BoxDecoration(gradient:LinearGradient(colors:[StyleScope.of(context).colors.mid,StyleScope.of(context).colors.deep]),borderRadius:BorderRadius.circular(12)),child:const Icon(Icons.add_rounded,color:Colors.white,size:25)):Icon(chosen?active[i]:icons[i],key:ValueKey('nav-icon-$i'),color:chosen?c.primary:c.onSurfaceVariant,size:23))),
+     const SizedBox(height:3),
+     CareText(label,textAlign:TextAlign.center,maxLines:expanded?2:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:11,fontWeight:chosen||isAdd?FontWeight.w800:FontWeight.w600,color:chosen?c.primary:c.onSurfaceVariant))
     ]))));
   }
+  return SafeArea(top:false,child:Padding(padding:const EdgeInsets.fromLTRB(9,4,9,7),child:GlassPanel(radius:24,padding:const EdgeInsets.all(5),child:LayoutBuilder(builder:(context,box){
+   final accessible=box.maxWidth/count<44||MediaQuery.textScalerOf(context).scale(1)>1.45;
+   if(accessible)return Wrap(runSpacing:4,children:[for(final i in entries)SizedBox(width:box.maxWidth/3,child:DecoratedBox(decoration:BoxDecoration(color:i==selected?c.primaryContainer:Colors.transparent,borderRadius:BorderRadius.circular(16)),child:item(i,expanded:true)))]);
+   return Stack(clipBehavior:Clip.hardEdge,children:[
+    Positioned(left:0,right:0,top:4,height:36,child:GelIndicator(key:const ValueKey('nav-gel'),slot:entries.indexOf(selected),count:count,height:32)),
+    Row(crossAxisAlignment:CrossAxisAlignment.start,children:[for(final i in entries)Expanded(child:item(i,expanded:false))])
+   ]);
+  }))));
+ }
 }
 class QuickAction extends StatelessWidget{
   final String label; final IconData icon; final VoidCallback? onTap;

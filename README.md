@@ -70,3 +70,6 @@ Prism stage: original six vector parts now assemble on a lit optical glass disk 
 Prism extends the shared gel indicator into date navigation, adds interactive appearance sample controls, responsive profile header, explicit no-match cabinet state, glass label results, retry and pagination layout, adjustable label reading size, and expand/collapse sections while keeping boxed warnings visible. Animated text shows the current value only, avoiding overlapping previous dose totals.
 
 Prism final rendering pass adds palette-aware GPU highlights, a curved organic gel trail, consistent Android route motion without whole-screen fade, tactile quick actions and persistent simple dashboard. docs/PRISM_1000.md tracks exactly 1,000 scoped design/engineering proposals; docs/PRISM_IMPLEMENTATION.md records the implemented subset separately.
+
+## 1.9.1 alignment repair
+Fixed the shared press wrapper dropping tight constraints into a loose Stack, which displaced selector icons to the left on actual hardware. Gel geometry now follows measured track bounds, nav uses fixed aligned icon wells, large text/narrow layouts use wrapped navigation, and the content viewport ends above the dock. Added coordinate assertions at five widths; native visual confirmation remains necessary.

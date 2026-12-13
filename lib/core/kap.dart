@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'glass.dart';
 import 'motion.dart';
 import 'visual.dart';
@@ -21,8 +20,8 @@ class _KapGuideState extends State<KapGuide>{
  Row(children:[KapBuddy(size:82,gaze:(selected-1).toDouble(),alert:selected==2),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Ask Kap',style:Theme.of(context).textTheme.titleLarge),const Text('Choose a tool to explore.')]))]),
  const SizedBox(height:12),
  Container(padding:const EdgeInsets.all(5),decoration:BoxDecoration(color:c.primaryContainer.withOpacity(.55),borderRadius:BorderRadius.circular(19)),child:Stack(children:[
- Positioned.fill(child:GelIndicator(slot:selected,count:3)),
- Row(children:[for(var i=0;i<3;i++)Expanded(child:Semantics(selected:selected==i,button:true,label:titles[i],child:MotionSurface(onTap:(){if(selected!=i){setState(()=>selected=i);navigationHaptic(context);}},child:Padding(padding:const EdgeInsets.symmetric(vertical:10),child:Icon(icons[i],color:c.onPrimaryContainer)))) )])
+ Positioned.fill(child:GelIndicator(key:const ValueKey('kap-gel'),slot:selected,count:3,height:36)),
+ Row(children:[for(var i=0;i<3;i++)Expanded(child:Semantics(selected:selected==i,button:true,label:titles[i],child:MotionSurface(onTap:(){if(selected!=i){setState(()=>selected=i);navigationHaptic(context);}},child:SizedBox(height:48,child:Center(child:Icon(icons[i],key:ValueKey('kap-icon-$i'),color:c.onPrimaryContainer))))) )])
  ])),
  const SizedBox(height:12),
  Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(titles[selected],style:Theme.of(context).textTheme.titleMedium),const SizedBox(height:5),Text(descriptions[selected])]),

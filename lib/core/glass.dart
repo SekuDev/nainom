@@ -15,7 +15,7 @@ class GlassPanel extends StatelessWidget {
  final r=BorderRadius.circular(radius==24?style.surfaceRadius:radius);
  final base=style.material==4?Color.lerp(c.surface,c.primaryContainer,dark ? .25:.11)!:c.surface;
  final tint=Color.lerp(base,c.primaryContainer,dark?style.tint*.85:style.tint)!;
- final content=DecoratedBox(decoration:BoxDecoration(borderRadius:r,gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[base.withOpacity(useBlur ? .82:1),tint.withOpacity(useBlur ? .91:1)]),border:Border.all(color:style.glossy&&!dark?Colors.white.withOpacity(.98):c.outlineVariant),boxShadow:[BoxShadow(color:c.primary.withOpacity(dark ? .045:.085),blurRadius:style.glossy?18:9,offset:const Offset(0,5))]),child:Stack(children:[
+ final content=DecoratedBox(decoration:BoxDecoration(borderRadius:r,gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[base.withOpacity(useBlur ? .96:1),tint.withOpacity(useBlur ? .98:1)]),border:Border.all(color:style.glossy&&!dark?Colors.white.withOpacity(.98):c.outlineVariant),boxShadow:[BoxShadow(color:c.primary.withOpacity(dark ? .045:.055),blurRadius:style.glossy?13:7,offset:const Offset(0,5))]),child:Stack(fit:StackFit.passthrough,children:[
  if(style.glossy)Positioned(top:1,left:radius*.55,right:radius*.55,child:IgnorePointer(child:Container(height:1.5,decoration:BoxDecoration(gradient:LinearGradient(colors:[Colors.transparent,Colors.white.withOpacity(dark ? .17:.9),Colors.transparent]))))),
  Padding(padding:padding,child:child)
  ]));
@@ -23,8 +23,8 @@ class GlassPanel extends StatelessWidget {
  }
 }
 class GelIndicator extends StatefulWidget{
- final int slot,count;
- const GelIndicator({super.key,required this.slot,required this.count});
+ final int slot,count;final double centerY,height;
+ const GelIndicator({super.key,required this.slot,required this.count,this.centerY=.5,this.height=32}):assert(count>0),assert(slot>=0&&slot<count),assert(centerY>=0&&centerY<=1),assert(height>0);
  @override State<GelIndicator> createState()=>_GelIndicatorState();
 }
 class _GelIndicatorState extends State<GelIndicator> with SingleTickerProviderStateMixin{
@@ -43,17 +43,19 @@ class _GelIndicatorState extends State<GelIndicator> with SingleTickerProviderSt
  @override void dispose(){position.dispose();super.dispose();}
  @override Widget build(BuildContext context){
   final c=Theme.of(context).colorScheme;
-  return IgnorePointer(child:AnimatedBuilder(animation:position,builder:(context,_)=>CustomPaint(painter:_GelPainter(position.value.clamp(0.0,(widget.count-1).toDouble()).toDouble(),widget.slot.toDouble(),widget.count,c.primary,c.primaryContainer,c.brightness==Brightness.dark))));
+  return IgnorePointer(child:AnimatedBuilder(animation:position,builder:(context,_)=>CustomPaint(painter:_GelPainter(position.value.clamp(0.0,(widget.count-1).toDouble()).toDouble(),widget.slot.toDouble(),widget.count,c.primary,c.primaryContainer,c.brightness==Brightness.dark,widget.centerY,widget.height))));
  }
 }
 class _GelPainter extends CustomPainter {
- final double pos,target;final int count;final Color color,soft;final bool dark;
- _GelPainter(this.pos,this.target,this.count,this.color,this.soft,this.dark);
+ final double pos,target;final int count;final Color color,soft;final bool dark;final double centerY,height;
+ _GelPainter(this.pos,this.target,this.count,this.color,this.soft,this.dark,this.centerY,this.height);
  @override void paint(Canvas canvas,Size s){
  if(s.isEmpty)return;
  final cell=s.width/count,delta=(target-pos).abs().clamp(0.0,2.0).toDouble(),x=(pos+.5)*cell;
- final w=math.min(cell*1.18,cell*.79+delta*cell*.20),h=32.0-delta*3;
- final rect=Rect.fromCenter(center:Offset(x,21),width:w,height:h);
+ final w=math.min(cell*1.08,cell*.79+delta*cell*.14),h=math.min(math.min(height,s.height-4),cell*.86)-delta*2;
+ if(h<=0)return;
+ final y=(s.height*centerY).clamp(h/2,s.height-h/2).toDouble();
+ final rect=Rect.fromCenter(center:Offset(x,y),width:w,height:h);
  final tail=math.min(cell*.24,delta*cell*.14);
  final dir=(target-pos).sign;
  final left=rect.left-(dir>0?tail:0),right=rect.right+(dir<0?tail:0);
@@ -66,16 +68,16 @@ class _GelPainter extends CustomPainter {
  ..cubicTo(rect.left+r*.2,rect.bottom,left,cy+r*.42,left,cy)
  ..cubicTo(left,cy-r*.42,rect.left+r*.2,rect.top,rect.left+r,rect.top)..close();
  final p=Paint()..isAntiAlias=true;
- canvas.save();canvas.translate(0,2);canvas.drawPath(shape,p..color=color.withOpacity(.12));canvas.restore();
+ canvas.save();canvas.clipRect(Offset.zero&s);canvas.save();canvas.translate(0,2);canvas.drawPath(shape,p..color=color.withOpacity(.12));canvas.restore();
  p.shader=LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color.lerp(soft,Colors.white,dark ? .14 : .72)!,soft,Color.lerp(soft,color,.26)!]).createShader(rect);
  canvas.drawPath(shape,p);p.shader=null;p..color=Colors.white.withOpacity(dark ? .24 : .85)..style=PaintingStyle.stroke..strokeWidth=1;
  canvas.drawPath(shape,p);
  canvas.save();canvas.clipPath(shape);
  p..style=PaintingStyle.fill..shader=LinearGradient(colors:[Colors.white.withOpacity(.60),Colors.white.withOpacity(0)],begin:Alignment.topCenter,end:Alignment.bottomCenter).createShader(rect);
  canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(rect.left+5,rect.top+3,math.max(0.0,w-10),h*.36),const Radius.circular(10)),p);
- canvas.restore();
+ canvas.restore();canvas.restore();
  }
- @override bool shouldRepaint(covariant _GelPainter old)=>old.pos!=pos||old.target!=target||old.count!=count||old.color!=color||old.soft!=soft||old.dark!=dark;
+ @override bool shouldRepaint(covariant _GelPainter old)=>old.pos!=pos||old.target!=target||old.count!=count||old.color!=color||old.soft!=soft||old.dark!=dark||old.centerY!=centerY||old.height!=height;
 }
 class GlassSection extends StatefulWidget {
  final String title,subtitle;final Widget child;final IconData icon;final bool initiallyOpen;
