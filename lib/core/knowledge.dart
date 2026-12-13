@@ -41,10 +41,10 @@ IndexPageData parseIndex(String body,{required bool names}){
  final rows=j['data'] as List;
  return IndexPageData(total:total,pages:pages,names:names?rows.whereType<Map<String,dynamic>>().where((r)=>r['drug_name'] is String).map((r)=>IndexName(r['drug_name'] as String,r['name_type']?.toString()??'')).toList():const [],labels:names?const []:parseLabels(body));
 }
-Future<IndexPageData> fetchIndex(String term,{required int page,required bool names,String type='both',String? rxcui})async{
+Future<IndexPageData> fetchIndex(String term,{required int page,required bool names,String type='both',String? rxcui,String? ndc,String? setId})async{
  final http=HttpClient()..connectionTimeout=const Duration(seconds:12);
  try{
- final uri=Uri.https('dailymed.nlm.nih.gov','/dailymed/services/v2/${names?'drugnames':'spls'}.json',{'pagesize':'30','page':'$page',if(term.isNotEmpty)'drug_name':term,if(rxcui!=null)'rxcui':rxcui,if(term.isNotEmpty)'name_type':type});
+ final uri=Uri.https('dailymed.nlm.nih.gov','/dailymed/services/v2/${names?'drugnames':'spls'}.json',{'pagesize':'30','page':'$page',if(term.isNotEmpty)'drug_name':term,if(rxcui!=null)'rxcui':rxcui,if(ndc!=null)'ndc':ndc,if(setId!=null)'setid':setId,if(term.isNotEmpty)'name_type':type});
  final req=await http.getUrl(uri).timeout(const Duration(seconds:15));req.followRedirects=false;
  final res=await req.close().timeout(const Duration(seconds:15));
  if(res.statusCode==404)return const IndexPageData(total:0,pages:0);

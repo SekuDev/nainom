@@ -88,3 +88,5 @@ Atlas search hardening: injectable source adapters for deterministic screen test
 Atlas workspace redesign: daily schedule and date controls first, compact empty day, grouped quick tools, structured cabinet cards with direct detail and separate removal actions, upcoming filter, reference lookup from a medicine detail with explicit submit, grouped More settings, compact consistent headings and no overlapping cabinet floating menu. No changes to stored medication schema or native alarm delivery. Selected date persists across resume.
 
 Atlas guided schedule editor: three steps (details, timing, review), persistent draft controllers, required name validation, duplicate time and recurrence validation, original illustration customization in review, explicit final save. No automated dose or treatment decisions. Empty label search now prompts for a term instead of requesting the full index unintentionally.
+
+Exact product lookup accepts hyphenated US NDC or DailyMed SET ID without guessing barcode mappings. Whole-workspace reduced-motion smoke tests navigate every destination at three widths and larger text. Search shortcut picker uses a keyboard-safe scroll view.

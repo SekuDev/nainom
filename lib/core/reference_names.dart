@@ -13,12 +13,12 @@ class _ReferenceNamesState extends State<ReferenceNames>{
  String q='';
  @override Widget build(BuildContext context){
  final rows=referenceNames.where((v)=>v.toLowerCase().contains(q)).toList();
- return SafeArea(child:SizedBox(height:MediaQuery.sizeOf(context).height*.78,child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+ return SafeArea(child:Padding(padding:EdgeInsets.only(bottom:MediaQuery.viewInsetsOf(context).bottom),child:LayoutBuilder(builder:(context,box)=>SizedBox(height:box.maxHeight*.86,child:ListView(padding:const EdgeInsets.all(16),keyboardDismissBehavior:ScrollViewKeyboardDismissBehavior.onDrag,children:[
  Text('Quick medicine search',style:Theme.of(context).textTheme.headlineSmall),
  const SizedBox(height:5),const Text('Names from the original Nainom list. Select a search term, then confirm the exact official label. A name here does not establish registration or equivalence.'),
  const SizedBox(height:12),TextField(onChanged:(v)=>setState(()=>q=v.trim().toLowerCase()),decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Search names')),
  const SizedBox(height:8),Text('${rows.length} names',style:Theme.of(context).textTheme.labelLarge),
- const SizedBox(height:5),Expanded(child:ListView.separated(itemCount:rows.length,separatorBuilder:(_,__)=>const Divider(height:1),itemBuilder:(context,i)=>ListTile(title:Text(rows[i]),trailing:const Icon(Icons.arrow_outward_rounded,size:18),onTap:()=>Navigator.pop(context,rows[i]))))
- ]))));
+ const SizedBox(height:5),if(rows.isEmpty)const Text('No matching shortcuts.'),for(final name in rows)ListTile(title:Text(name),trailing:const Icon(Icons.arrow_outward_rounded,size:18),onTap:()=>Navigator.pop(context,name))
+ ])))));
  }
 }

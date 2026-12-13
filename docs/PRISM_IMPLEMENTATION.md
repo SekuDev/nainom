@@ -14,3 +14,5 @@ Added a stacked dashboard for narrow or large-text layouts, fitted progress labe
 
 ## Atlas 2.0
 Medicine finder replaced with results-first name and multi-ingredient search, explicit source provenance and no-match state, RxNorm candidates, direct source reference for the reported combination, ingredient overlap checks and responsive content width. Source and device validation remain open. The 1,000-item design acceptance register remains incomplete.
+
+Atlas follow-up adds a source-adapter test of the reported query, exact identifier lookup, guided schedule editor, grouped workspace tools, compact cabinet cards, direct reference lookup, and full-workspace navigation smoke tests. These are additional implementations, not a declaration of all 1,000 proposals complete.
