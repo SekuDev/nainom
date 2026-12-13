@@ -6,8 +6,8 @@ import 'fluid_field.dart';
 import 'motion.dart';
 
 class MedicineDetail extends StatelessWidget{
- final Medication med;final bool editable;
- const MedicineDetail({super.key,required this.med,required this.editable});
+ final Medication med;final bool editable;final VoidCallback? onReference;
+ const MedicineDetail({super.key,required this.med,required this.editable,this.onReference});
  @override Widget build(BuildContext context){
   final c=Theme.of(context).colorScheme;
   final fields=<String,String>{
@@ -32,7 +32,8 @@ class MedicineDetail extends StatelessWidget{
     ]
    ])),
    const SizedBox(height:14),const Text('User-entered schedule, not verified treatment. Review the original prescription before making changes.'),
-   const SizedBox(height:12),FilledButton.icon(onPressed:editable?()=>Navigator.pop(context,true):null,icon:const Icon(Icons.edit_outlined),label:const Text('Edit schedule'))
+   const SizedBox(height:12),FilledButton.icon(onPressed:editable?()=>Navigator.pop(context,true):null,icon:const Icon(Icons.edit_outlined),label:const Text('Edit schedule')),
+   if(onReference!=null)OutlinedButton.icon(onPressed:onReference,icon:const Icon(Icons.menu_book_outlined),label:const Text('Find official reference'))
   ]))));
  }
 }

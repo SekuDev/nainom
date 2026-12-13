@@ -33,6 +33,7 @@ import 'core/device_lock.dart';
 import 'core/medicine_detail.dart';
 import 'core/style.dart';
 import 'core/appearance.dart';
+import 'core/workspace.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -95,7 +96,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   bool storageError=false, saving=false;
   @override void initState(){super.initState();WidgetsBinding.instance.addObserver(this);pinnedTools=(widget.prefs.getStringList('pinned_tools_v1')??[]).toSet().take(6).toList();simple=widget.prefs.getBool('simple_dashboard_v1')??false;try{final raw=widget.records;if(raw==null)throw StateError('Secure store unavailable');final data=RecordStore.validate(raw);meds=(data['meds'] as List).map((e)=>Medication.fromJson(Map<String,dynamic>.from(e as Map))).toList();taken=Set<String>.from(data['taken'] as List);}catch(_){storageError=true;}}
   @override void dispose(){WidgetsBinding.instance.removeObserver(this);super.dispose();}
-  @override void didChangeAppLifecycleState(AppLifecycleState state){if(state==AppLifecycleState.resumed && mounted)setState(()=>selected=DateTime.now());}
+  @override void didChangeAppLifecycleState(AppLifecycleState state){if(state==AppLifecycleState.resumed && mounted)setState((){});}
   Future<void> save(List<Medication> next,Set<String> records,{String? confirmation}) async{
     if(storageError||saving)return;
     setState(()=>saving=true);
@@ -108,7 +109,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   }
   Widget panel(Widget child)=>GlassPanel(child:Padding(padding:const EdgeInsets.all(18),child:child));
   Widget heading(String t,String s)=>Padding(padding:const EdgeInsets.only(bottom:2),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[CareText(t,style:Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight:FontWeight.w800)),const SizedBox(height:5),CareText(s,style:Theme.of(context).textTheme.bodyMedium)]));
-  Widget page(List<Widget> children,{required String id})=>LayoutBuilder(builder:(context,box){final inset=box.maxWidth>740?(box.maxWidth-710)/2:14.0;return ListView(key:PageStorageKey(id),primary:false,keyboardDismissBehavior:ScrollViewKeyboardDismissBehavior.onDrag,padding:EdgeInsets.fromLTRB(inset,12,inset,id=='cabinet'?96:24),children:children.expand((w)=>[w,const SizedBox(height:12)]).toList());});
+  Widget page(List<Widget> children,{required String id})=>LayoutBuilder(builder:(context,box){final inset=box.maxWidth>740?(box.maxWidth-710)/2:14.0;return ListView(key:PageStorageKey(id),primary:false,keyboardDismissBehavior:ScrollViewKeyboardDismissBehavior.onDrag,padding:EdgeInsets.fromLTRB(inset,12,inset,24),children:children.expand((w)=>[w,const SizedBox(height:12)]).toList());});
   Future<void> add() async{
     if(!(widget.prefs.getBool('record_notice_v2')??false)){
       final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('Before adding a medicine'),content:const Text('Use sample records while privacy and reminder reliability are being verified. Nainom records schedules; it does not prescribe or verify doses. Keep your usual medication reminders.'),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const CareText('Cancel')),FilledButton(onPressed:()=>Navigator.pop(c,true),child:const CareText('Continue'))]));
@@ -133,37 +134,77 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     final done=list.where((m)=>taken.contains(m.doseKey(selected))).length;
     final unlogged=list.where((m)=>!taken.contains(m.doseKey(selected))).toList();
     final next=unlogged.isEmpty?(list.isEmpty?'No entries for this date':'All scheduled entries logged'):'${unlogged.first.name} · ${TimeOfDay(hour:unlogged.first.hour,minute:unlogged.first.minute).format(context)}';
-    return page([Padding(padding:EdgeInsets.zero,child:Wrap(spacing:8,runSpacing:4,crossAxisAlignment:WrapCrossAlignment.center,children:[Chip(avatar:const Icon(Icons.person_outline,size:18),label:const Text('My schedule')),ActionChip(avatar:const Icon(Icons.groups_outlined,size:18),label:const CareText('Family profiles'),onPressed:openFamily),IconButton(tooltip:simple?'Exit simple mode':'Simple mode',onPressed:(){setState(()=>simple=!simple);widget.prefs.setBool('simple_dashboard_v1',simple);navigationHaptic(context);},icon:Icon(simple?Icons.view_agenda:Icons.accessibility_new))])),heading('Nainom mo na ba?','Your medication schedule'),
-      PulseDashboard(done:done,total:list.length,date:MaterialLocalizations.of(context).formatFullDate(selected),next:next,onOpen:()=>openTool('Insights',WeekInsights(meds:meds,taken:taken,today:DateTime.now()))),
-      if(!simple)
-      Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Expanded(child:QuickAction(label:'Add medicine',icon:Icons.add_rounded,onTap:saving||storageError?null:add)),
-        const SizedBox(width:8),Expanded(child:QuickAction(label:'Safety review',icon:Icons.shield_outlined,onTap:()=>setState(()=>tab=2))),
-        const SizedBox(width:8),Expanded(child:QuickAction(label:'Reminders',icon:Icons.notifications_outlined,onTap:()=>openTool('Reminders',TimeDiagnostics(meds:meds))))
-      ]),
+    final current=dateKey(selected)==dateKey(DateTime.now());
+    return page([
+      WorkspaceTitle(title:current?'Today':'Your schedule',subtitle:MaterialLocalizations.of(context).formatFullDate(selected),icon:Icons.calendar_today_outlined),
+      PulseDashboard(done:done,total:list.length,date:current?'Today':'Selected day',next:next,onOpen:()=>openTool('Insights',WeekInsights(meds:meds,taken:taken,today:DateTime.now()))),
       DateStrip(selected:selected,onChange:(d)=>setState(()=>selected=d)),
-      if(!simple)ToolTile(icon:Icons.calendar_month_outlined,title:'Schedule calendar',subtitle:'Browse your month',onTap:openCalendar),
-      const CareText('Medication schedule',style:TextStyle(fontSize:19,fontWeight:FontWeight.bold)),
-      if(list.isEmpty)Card(child:Padding(padding:const EdgeInsets.all(22),child:Column(children:[const KapBuddy(size:100),const SizedBox(height:8),CareText('No scheduled entries',style:Theme.of(context).textTheme.titleLarge),const SizedBox(height:8),const CareText('Add a sample medicine to set up your schedule.',textAlign:TextAlign.center),const SizedBox(height:12),FilledButton.icon(onPressed:saving||storageError?null:add,icon:const Icon(Icons.add),label:const CareText('Add medicine'))]))),
+      Row(children:[Expanded(child:Text('Medication schedule',style:Theme.of(context).textTheme.titleLarge)),IconButton(tooltip:'Open schedule calendar',onPressed:openCalendar,icon:const Icon(Icons.calendar_month_outlined))]),
+      if(list.isEmpty)GlassPanel(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        Row(children:[const KapBuddy(size:72),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text('No scheduled entries',style:Theme.of(context).textTheme.titleMedium),
+          Text(meds.isEmpty?'Set up your first sample schedule.':'There are no entries for this date.')
+        ]))]),
+        const SizedBox(height:10),if(meds.isEmpty)FilledButton.icon(onPressed:saving||storageError?null:add,icon:const Icon(Icons.add),label:const Text('Add medicine'))else OutlinedButton(onPressed:()=>setState(()=>tab=1),child:const Text('View my medicines'))
+      ])),
       ...list.map((m)=>DoseSurface(key:ValueKey(m.doseKey(selected)),med:m,logged:taken.contains(m.doseKey(selected)),enabled:!saving&&!storageError&&dateKey(selected).compareTo(dateKey(DateTime.now()))<=0,onToggle:()=>toggle(m))),
-      if(!simple)FeatureGrid(items:[FeatureTile(icon:Icons.monitor_heart_outlined,title:'Health records',subtitle:'Vitals, labs and visits',onTap:openHealth),FeatureTile(icon:Icons.groups_outlined,title:'Family profiles',subtitle:'Separate schedules',accent:const Color(0xff168e86),onTap:openFamily)]),
-      if(!simple&&meds.isEmpty)ToolTile(icon:Icons.visibility_outlined,title:'Explore a sample day',subtitle:'Try the interactive design without adding records',onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const SampleDay()))),
-      if(!simple&&pinnedTools.isNotEmpty)PinnedToolDock(destinations:destinations(),pinned:pinnedTools,onManage:openCommands),
-      if(!simple)WeekHeat(meds:meds,taken:taken,selected:selected,onDay:(d)=>setState(()=>selected=d)),
-      if(!simple)KapGuide(onGuide:()=>openTool('Getting started',const GuideWelcome()),onLibrary:()=>setState(()=>tab=3),onReminders:()=>openTool('Reminders',TimeDiagnostics(meds:meds))),
-      if(!simple)      ToolTile(icon:Icons.menu_book_outlined,title:'Medicine index',subtitle:'Browse generic and brand names',onTap:()=>setState(()=>tab=3)),if(!simple)ToolTile(icon:Icons.insights_rounded,title:'Your weekly overview',subtitle:'See logged doses and schedules',onTap:()=>openTool('Insights',WeekInsights(meds:meds,taken:taken,today:DateTime.now()))),],id:'today');
+      if(!simple)...[
+        WorkspaceGroup(title:'Quick tools',description:'Keep your day organized.',children:[
+          WorkspaceLink(icon:Icons.menu_book_outlined,title:'Medicine finder',subtitle:'Find an official reference',onTap:()=>setState(()=>tab=3)),
+          WorkspaceLink(icon:Icons.notifications_outlined,title:'Reminders',subtitle:'Check notification and alarm settings',onTap:()=>openTool('Reminders',TimeDiagnostics(meds:meds))),
+          WorkspaceLink(icon:Icons.shield_outlined,title:'Safety review',subtitle:'Review selected alerts and ingredient overlaps',onTap:()=>setState(()=>tab=2)),
+          WorkspaceLink(icon:Icons.groups_outlined,title:'Family profiles',subtitle:'Separate sample schedules',onTap:openFamily),
+          WorkspaceLink(icon:Icons.monitor_heart_outlined,title:'Health records',subtitle:'Vitals, labs and visits',onTap:openHealth),
+        ]),
+        if(meds.isEmpty)ToolTile(icon:Icons.visibility_outlined,title:'Explore a sample day',subtitle:'Try the interactions without adding records',onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const SampleDay()))),
+        if(pinnedTools.isNotEmpty)PinnedToolDock(destinations:destinations(),pinned:pinnedTools,onManage:openCommands),
+        WeekHeat(meds:meds,taken:taken,selected:selected,onDay:(d)=>setState(()=>selected=d)),
+        KapGuide(onGuide:()=>openTool('Getting started',const GuideWelcome()),onLibrary:()=>setState(()=>tab=3),onReminders:()=>openTool('Reminders',TimeDiagnostics(meds:meds))),
+        ToolTile(icon:Icons.insights_rounded,title:'Your weekly overview',subtitle:'See logged entries and schedules',onTap:()=>openTool('Insights',WeekInsights(meds:meds,taken:taken,today:DateTime.now()))),
+      ],
+      TextButton.icon(onPressed:(){setState(()=>simple=!simple);widget.prefs.setBool('simple_dashboard_v1',simple);navigationHaptic(context);},icon:Icon(simple?Icons.dashboard_outlined:Icons.accessibility_new),label:Text(simple?'Show all dashboard tools':'Simplify dashboard')),
+    ],id:'today');
   }
   Future<void> reorderCabinet()async{
     final next=await showModalBottomSheet<List<Medication>>(context:context,isScrollControlled:true,useSafeArea:true,builder:(_)=>MedicineOrder(items:meds));
     if(next!=null&&mounted)await save(next,{...taken},confirmation:'Card order saved');
   }
   Future<void> openMedicine(Medication med)async{
-    final action=await Navigator.of(context).push<bool>(MaterialPageRoute(builder:(_)=>MedicineDetail(med:med,editable:!saving&&!storageError)));
+    final action=await Navigator.of(context).push<bool>(MaterialPageRoute(builder:(_)=>MedicineDetail(med:med,editable:!saving&&!storageError,onReference:(){Navigator.of(context).push(MaterialPageRoute(builder:(_)=>Scaffold(appBar:AppBar(title:const Text('Find medicine reference')),body:GlassBackdrop(child:SafeArea(child:ListView(padding:const EdgeInsets.all(14),children:[KnowledgeSearch(initialQuery:med.ingredient.isEmpty?med.name:med.ingredient)]))))));})));
     if(action==true&&mounted&&!saving&&!storageError)await edit(med);
   }
-  Widget cabinet()=>page([const SectionHero(eyebrow:'MEDICINES',title:'My medicines',subtitle:'Schedules, supply and package scanning.',icon:Icons.medication_outlined),ToolTile(icon:Icons.qr_code_scanner,title:'Package scanner',subtitle:'Read barcodes and QR codes',onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const ScanPage()))),ToolTile(icon:Icons.inventory_2_outlined,title:'Medicine inventory',subtitle:'Manage supply and refill notes',onTap:()=>openTool('Inventory',InventoryPage(prefs:widget.prefs))),panel(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[TextField(onChanged:(v)=>setState(()=>cabinetQuery=v.trim().toLowerCase()),decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Search your medicines')),const SizedBox(height:12),CareText('Schedules',style:Theme.of(context).textTheme.titleLarge),const SizedBox(height:8),Wrap(spacing:8,children:[for(final e in [('all','All'),('active','Active'),('ended','Ended')])ChoiceChip(label:CareText(e.$2),selected:cabinetFilter==e.$1,onSelected:(v){if(v)setState(()=>cabinetFilter=e.$1);})])])),if(meds.length>1)ToolTile(icon:Icons.swap_vert_rounded,title:'Reorder medicine cards',subtitle:'Change display order, not scheduled times',onTap:saving||storageError?()=>careToast(context,'Records are unavailable.'):reorderCabinet),if(meds.isNotEmpty&&!meds.any((m)=>'${m.name} ${m.ingredient} ${m.strength}'.toLowerCase().contains(cabinetQuery)&&(cabinetFilter=='all'||(cabinetFilter=='active'&&m.activeOn(DateTime.now()))||(cabinetFilter=='ended'&&m.endDate.isNotEmpty&&m.endDate.compareTo(dateKey(DateTime.now()))<0))))const GlassPanel(padding:EdgeInsets.all(18),child:Text('No schedules match the current search and filter.')),if(meds.isEmpty)EmptyPanel(icon:Icons.medication_outlined,title:'Your cabinet is empty',subtitle:'Create a fictional medication profile to begin.',action:'Add medicine',onAction:saving||storageError?null:add), ...meds.where((m)=>'${m.name} ${m.ingredient} ${m.strength}'.toLowerCase().contains(cabinetQuery)).where((m)=>cabinetFilter=='all'||(cabinetFilter=='active'&&m.activeOn(DateTime.now()))||(cabinetFilter=='ended'&&m.endDate.isNotEmpty&&m.endDate.compareTo(dateKey(DateTime.now()))<0)).map((m)=>CardTilt(child:panel(ListTile(contentPadding:EdgeInsets.zero,leading:Hero(tag:'cabinet-art-${m.id}',child:MedicineArt(form:m.displayForm,color:m.artColor,accent:m.artAccent,size:56)),onTap:()=>openMedicine(m),title:Text(m.name),subtitle:Text([m.ingredient.isEmpty?'Ingredient not entered':m.ingredient,m.strength,m.form,m.doseText,m.mealNote,m.reason,m.instruction,if(m.startDate.isNotEmpty)'Starts ${m.startDate}',if(m.endDate.isNotEmpty)'Ends ${m.endDate}'].where((v)=>v.isNotEmpty).join(' • ')),isThreeLine:true,trailing:IconButton(tooltip:'Remove medication',icon:const Icon(Icons.delete_outline),onPressed:saving||storageError?null:()async{final yes=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('Remove schedule?'),content:const Text('This removes the schedule from the app, not your prescribed treatment.'),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const CareText('Cancel')),TextButton(onPressed:()=>Navigator.pop(c,true),child:const CareText('Remove'))]));if(yes==true&&mounted)await save(meds.where((x)=>x.id!=m.id).toList(),{...taken});})))))],id:'cabinet');
-  Widget safety(){final active=meds.where((m)=>m.activeOn(selected)).toList();final matches=ingredientOverlaps(active.map((m)=>m.ingredient).toList());return page([const SectionHero(eyebrow:'SAFETY CENTER',title:'Medication safety',subtitle:'Review selected interactions and repeated ingredients.',icon:Icons.shield_outlined),DateStrip(selected:selected,onChange:(d)=>setState(()=>selected=d)),ToolTile(icon:Icons.compare_arrows_rounded,title:'Compare ingredient names',subtitle:'Selected label alerts and repeated ingredients',onTap:()=>openTool('Compare medicines',const GuestCompare())),panel(const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(Icons.info_outline,size:30),SizedBox(height:10),Text('Interaction coverage is limited',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),Text('Selected label-based alerts and recognized ingredient-name overlaps are available. This is not a complete interaction checker. Consult a pharmacist before changing treatment.')])),SafetyRulePanel(ingredients:meds.where((m)=>m.activeOn(selected)).map((m)=>m.ingredient).toList()),...matches.map((pair)=>panel(ListTile(leading:const Icon(Icons.warning_amber_rounded),title:const Text('Possible duplicate ingredient'),subtitle:Text('${active[pair.first].name} + ${active[pair.second].name}: ${pair.shared.join(', ')}. Ask a pharmacist to review; do not change treatment yourself.')))),if(matches.isEmpty)panel(const Text('No recognized repeated ingredient names found. Compatibility is not established.'))],id:'safety');}
-  Widget library()=>page([const Padding(padding:EdgeInsets.fromLTRB(4,3,4,0),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Medicine library',style:TextStyle(fontFamily:'Jakarta',fontSize:27,fontWeight:FontWeight.w800)),SizedBox(height:4),Text('Official product references and local verification.')])),const KnowledgeSearch(),for(final ref in [('DailyMed','https://dailymed.nlm.nih.gov/'),('MedlinePlus','https://medlineplus.gov/druginformation.html'),('Philippine FDA','https://verification.fda.gov.ph/')])panel(ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.menu_book_outlined),title:Text(ref.$1),trailing:const Icon(Icons.open_in_new),onTap:()async{try{if(!await launchUrl(Uri.parse(ref.$2),mode:LaunchMode.externalApplication))throw StateError('Link unavailable');}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Could not open reference.')));}}))],id:'library');
+  Future<void> removeMedicine(Medication m)async{
+    final yes=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('Remove schedule?'),content:const Text('This removes the schedule from the app, not your prescribed treatment.'),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancel')),TextButton(onPressed:()=>Navigator.pop(c,true),child:const Text('Remove'))]));
+    if(yes==true&&mounted)await save(meds.where((x)=>x.id!=m.id).toList(),{...taken});
+  }
+  Widget cabinet(){
+    final today=DateTime.now();
+    bool ended(Medication m)=>m.endDate.isNotEmpty&&m.endDate.compareTo(dateKey(today))<0;
+    bool upcoming(Medication m)=>m.startDate.isNotEmpty&&m.startDate.compareTo(dateKey(today))>0;
+    final rows=meds.where((m)=>'${m.name} ${m.ingredient} ${m.strength}'.toLowerCase().contains(cabinetQuery)).where((m)=>cabinetFilter=='all'||cabinetFilter=='active'&&m.activeOn(today)||cabinetFilter=='ended'&&ended(m)||cabinetFilter=='upcoming'&&upcoming(m)).toList();
+    return page([
+      const WorkspaceTitle(title:'My medicines',subtitle:'Your recorded schedules and medicine details.',icon:Icons.medication_outlined),
+      GlassPanel(padding:const EdgeInsets.all(15),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+       Text('${meds.length} schedule entries',style:Theme.of(context).textTheme.titleLarge),
+       const SizedBox(height:6),Text('${meds.where((m)=>m.activeOn(today)).length} active · ${meds.where(upcoming).length} upcoming · ${meds.where(ended).length} ended'),
+       const SizedBox(height:12),
+       TextField(onChanged:(value)=>setState(()=>cabinetQuery=value.trim().toLowerCase()),decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Search your medicines')),
+       const SizedBox(height:9),Wrap(spacing:6,runSpacing:5,children:[for(final e in [('all','All'),('active','Active'),('upcoming','Upcoming'),('ended','Ended')])ChoiceChip(label:Text(e.$2),selected:cabinetFilter==e.$1,onSelected:(value){if(value)setState(()=>cabinetFilter=e.$1);})]),
+       const SizedBox(height:8),FilledButton.icon(onPressed:saving||storageError?null:add,icon:const Icon(Icons.add),label:const Text('Add schedule'))
+      ])),
+      if(meds.isEmpty)const EmptyPanel(icon:Icons.medication_outlined,title:'Your cabinet is empty',subtitle:'Use sample records to explore the organizer.'),
+      if(meds.isNotEmpty&&rows.isEmpty)const GlassPanel(padding:EdgeInsets.all(16),child:Text('No schedules match your search and filter.')),
+      if(rows.isNotEmpty)Text('${rows.length} matching entries',style:Theme.of(context).textTheme.labelLarge),
+      for(final med in rows)CabinetEntry(key:ValueKey(med.id),med:med,today:today,open:()=>openMedicine(med),remove:saving||storageError?null:()=>removeMedicine(med)),
+      WorkspaceGroup(title:'Manage medicines',description:'Package information and supply notes.',children:[
+        WorkspaceLink(icon:Icons.qr_code_scanner,title:'Package scanner',subtitle:'Read printed text or barcodes',onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const ScanPage()))),
+        WorkspaceLink(icon:Icons.inventory_2_outlined,title:'Medicine inventory',subtitle:'Manage supply and refill notes',onTap:()=>openTool('Inventory',InventoryPage(prefs:widget.prefs))),
+        if(meds.length>1)WorkspaceLink(icon:Icons.swap_vert_rounded,title:'Reorder cards',subtitle:'Change display order, not scheduled times',onTap:saving||storageError?()=>careToast(context,'Records are unavailable.'):reorderCabinet)
+      ])
+    ],id:'cabinet');
+  }
+  Widget safety(){final active=meds.where((m)=>m.activeOn(selected)).toList();final matches=ingredientOverlaps(active.map((m)=>m.ingredient).toList());return page([const SectionHero(eyebrow:'SAFETY CENTER',title:'Medication safety',subtitle:'Review selected interactions and repeated ingredients.',icon:Icons.shield_outlined),DateStrip(selected:selected,onChange:(d)=>setState(()=>selected=d)),ToolTile(icon:Icons.compare_arrows_rounded,title:'Compare ingredient names',subtitle:'Selected label alerts and repeated ingredients',onTap:()=>openTool('Compare medicines',const GuestCompare())),panel(const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(Icons.info_outline,size:30),SizedBox(height:10),Text('Interaction coverage is limited',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),Text('Selected label-based alerts and recognized ingredient-name overlaps are available. This is not a complete interaction checker. Consult a pharmacist before changing treatment.')])),SafetyRulePanel(ingredients:meds.where((m)=>m.activeOn(selected)).map((m)=>m.ingredient).toList()),...matches.map((pair)=>panel(ListTile(leading:const Icon(Icons.warning_amber_rounded),title:const Text('Repeated ingredient across entries'),subtitle:Text('${active[pair.first].name} + ${active[pair.second].name}: ${pair.shared.join(', ')}. This may be one medicine scheduled at different times. Ask a pharmacist to review; do not change treatment yourself.')))),if(matches.isEmpty)panel(const Text('No recognized repeated ingredient names found. Compatibility is not established.'))],id:'safety');}
+  Widget library()=>page([const WorkspaceTitle(title:'Medicine library',subtitle:'Official references and local verification.',icon:Icons.menu_book_outlined),const KnowledgeSearch(),for(final ref in [('DailyMed','https://dailymed.nlm.nih.gov/'),('MedlinePlus','https://medlineplus.gov/druginformation.html'),('Philippine FDA','https://verification.fda.gov.ph/')])panel(ListTile(contentPadding:EdgeInsets.zero,leading:const Icon(Icons.menu_book_outlined),title:Text(ref.$1),trailing:const Icon(Icons.open_in_new),onTap:()async{try{if(!await launchUrl(Uri.parse(ref.$2),mode:LaunchMode.externalApplication))throw StateError('Link unavailable');}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Could not open reference.')));}}))],id:'library');
   void openTool(String title,Widget child)=>Navigator.of(context).push(PageRouteBuilder(pageBuilder:(context,a,b)=>Scaffold(appBar:AppBar(title:CareText(title)),body:GlassBackdrop(child:SafeArea(child:ListView(padding:const EdgeInsets.all(18),children:[child])))),transitionDuration:MotionCore.duration(context,330),reverseTransitionDuration:MotionCore.duration(context,240),transitionsBuilder:(context,a,b,w)=>SlideTransition(position:Tween(begin:const Offset(.07,0),end:Offset.zero).animate(CurvedAnimation(parent:a,curve:Curves.easeOutCubic)),child:w)));
   Future<void> openTransfer()async{
     bool off=false;
@@ -201,25 +242,38 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   }
   void openHealth()=>openTool('Health records',HealthWorkspace(prefs:widget.prefs));
   void openFamily()=>openTool('Family',FamilyPage(prefs:widget.prefs,editSchedules:(context,m)=>showModalBottomSheet<List<Medication>>(context:context,isScrollControlled:true,useSafeArea:true,builder:(_)=>AddMedicine(existing:m))));
-  Widget settings()=>page([const SectionHero(eyebrow:'YOUR SPACE',title:'Tools and settings',subtitle:'Manage your records and preferences.',icon:Icons.tune_rounded),
-    FeatureGrid(items:[FeatureTile(icon:Icons.monitor_heart_outlined,title:'Health records',subtitle:'Vitals, labs, visits and more',onTap:openHealth),FeatureTile(icon:Icons.groups_outlined,title:'Family profiles',subtitle:'Manage family schedules',accent:const Color(0xff168e86),onTap:openFamily),FeatureTile(icon:Icons.menu_book_outlined,title:'Medicine index',subtitle:'Official labels',onTap:()=>setState(()=>tab=3)),FeatureTile(icon:Icons.qr_code_scanner,title:'Package scanner',subtitle:'Barcode and text scanner',onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const ScanPage())))]),
-    ToolTile(icon:Icons.notifications_active_outlined,title:'Reminders',subtitle:'Test and manage experimental notifications',onTap:()=>openTool('Reminders',TimeDiagnostics(meds:meds))),
-    ToolTile(icon:Icons.edit_note_rounded,title:'Health journal',subtitle:'Private test notes and symptoms',onTap:()=>openTool('Health journal',LocalTools(prefs:widget.prefs,kind:'journal',meds:meds))),
-    ToolTile(icon:Icons.contact_emergency_outlined,title:'Emergency information',subtitle:'Manage a test emergency note',onTap:()=>openTool('Emergency information',LocalTools(prefs:widget.prefs,kind:'emergency',meds:meds))),
-    ToolTile(icon:Icons.family_restroom,title:'Family profiles',subtitle:'Separate sample schedules and records',onTap:()=>openTool('Family',FamilyPage(prefs:widget.prefs,editSchedules:(context,m)=>showModalBottomSheet<List<Medication>>(context:context,isScrollControlled:true,useSafeArea:true,builder:(_)=>AddMedicine(existing:m))))),
-    ToolTile(icon:Icons.groups_outlined,title:'Caregiver contacts',subtitle:'Local contact notes, no sharing',onTap:()=>openTool('Caregiver contacts',LocalTools(prefs:widget.prefs,kind:'caregiver',meds:meds))),
-    ToolTile(icon:Icons.receipt_long_outlined,title:'Consultation summary',subtitle:'Review and copy your test medication list',onTap:()=>openTool('Consultation summary',ConsultationSummary(meds:meds))),
-    ToolTile(icon:Icons.school_outlined,title:'Help and tutorials',subtitle:'Learn how the tools work',onTap:()=>openTool('Getting started',const Column(children:[GuideWelcome(),SizedBox(height:14),GuidePanel()]))),
-    panel(const DeviceLockSetting()),
-    ToolTile(icon:Icons.lock_outline,title:'Encrypted transfer',subtitle:'Move personal sample schedules and logs',onTap:openTransfer),
-    ToolTile(icon:Icons.folder_outlined,title:'Document vault',subtitle:'Import and preview sample PDFs and images',onTap:()=>openTool('Document vault',const DocumentVaultPage())),
-    ToolTile(icon:Icons.speed,title:'Motion performance',subtitle:'Measure rendering on this device',onTap:()=>openTool('Motion performance',const PerformanceCheck())),
-    ToolTile(icon:Icons.auto_awesome_outlined,title:'MotionCore lab',subtitle:'Explore visual interactions',onTap:()=>openTool('MotionCore',const MotionGallery())),
-    ToolTile(icon:Icons.palette_outlined,title:'Appearance studio',subtitle:'Personalize color, glass and motion',onTap:()=>openTool('Appearance studio',const AppearanceStudio())),
-    panel(Column(children:[CareText('Appearance',style:Theme.of(context).textTheme.titleLarge),SwitchListTile(title:const CareText('Dark mode'),value:widget.dark,onChanged:(v)=>widget.onSetting('dark',v)),SwitchListTile(title:const CareText('Larger text'),value:widget.large,onChanged:(v)=>widget.onSetting('large',v)),SwitchListTile(title:const CareText('Reduce motion'),value:widget.reduce,onChanged:(v)=>widget.onSetting('reduce',v)),SwitchListTile(title:const CareText('Faster transitions'),subtitle:const CareText('Use shorter animations throughout the app.'),value:widget.prefs.getBool('softMotion')??false,onChanged:(v)=>widget.onSetting('softMotion',v)),SwitchListTile(title:const CareText('Filipino interface'),subtitle:const Text('Navigation and common controls. Official medical text stays in its source language.'),value:CareLanguage.enabled(context),onChanged:(v)=>widget.onSetting('filipino',v))])),
-    panel(const Text('About Nainom • 2.0\nUse sample records. Privacy and reminder reliability are not independently verified. Interaction checks cover selected ingredient pairs only; other combinations remain unassessed.'))
+  Widget settings()=>page([
+    const WorkspaceTitle(title:'Your space',subtitle:'Tools, preferences and private sample records.',icon:Icons.tune_rounded),
+    WorkspaceGroup(title:'Care tools',description:'Everything for your daily routine.',children:[
+     WorkspaceLink(icon:Icons.monitor_heart_outlined,title:'Health records',subtitle:'Vitals, labs, visits and more',onTap:openHealth),
+     WorkspaceLink(icon:Icons.groups_outlined,title:'Family profiles',subtitle:'Manage separate schedules',onTap:openFamily),
+     WorkspaceLink(icon:Icons.notifications_active_outlined,title:'Reminders',subtitle:'Test and manage notifications',onTap:()=>openTool('Reminders',TimeDiagnostics(meds:meds))),
+     WorkspaceLink(icon:Icons.receipt_long_outlined,title:'Consultation summary',subtitle:'Review and copy your sample medication list',onTap:()=>openTool('Consultation summary',ConsultationSummary(meds:meds))),
+     WorkspaceLink(icon:Icons.edit_note_rounded,title:'Health journal',subtitle:'Private sample notes and symptoms',onTap:()=>openTool('Health journal',LocalTools(prefs:widget.prefs,kind:'journal',meds:meds))),
+     WorkspaceLink(icon:Icons.contact_emergency_outlined,title:'Emergency information',subtitle:'Manage a sample emergency note',onTap:()=>openTool('Emergency information',LocalTools(prefs:widget.prefs,kind:'emergency',meds:meds))),
+     WorkspaceLink(icon:Icons.family_restroom,title:'Caregiver contacts',subtitle:'Local contact notes, no sharing',onTap:()=>openTool('Caregiver contacts',LocalTools(prefs:widget.prefs,kind:'caregiver',meds:meds))),
+    ]),
+    WorkspaceGroup(title:'Privacy and storage',description:'Manage local files and credentials.',children:[
+     const DeviceLockSetting(),
+     WorkspaceLink(icon:Icons.lock_outline,title:'Encrypted transfer',subtitle:'Move personal sample schedules and logs',onTap:openTransfer),
+     WorkspaceLink(icon:Icons.folder_outlined,title:'Document vault',subtitle:'Import and preview sample files',onTap:()=>openTool('Document vault',const DocumentVaultPage())),
+    ]),
+    WorkspaceGroup(title:'Appearance',description:'Customize the experience, not the medical records.',children:[
+     WorkspaceLink(icon:Icons.palette_outlined,title:'Appearance studio',subtitle:'Color, glass, motion and startup',onTap:()=>openTool('Appearance studio',const AppearanceStudio())),
+     SwitchListTile(title:const CareText('Dark mode'),value:widget.dark,onChanged:(v)=>widget.onSetting('dark',v)),
+     SwitchListTile(title:const CareText('Larger text'),value:widget.large,onChanged:(v)=>widget.onSetting('large',v)),
+     SwitchListTile(title:const CareText('Reduce motion'),value:widget.reduce,onChanged:(v)=>widget.onSetting('reduce',v)),
+     SwitchListTile(title:const CareText('Faster transitions'),subtitle:const Text('Use shorter animations.'),value:widget.prefs.getBool('softMotion')??false,onChanged:(v)=>widget.onSetting('softMotion',v)),
+     SwitchListTile(title:const CareText('Filipino interface'),subtitle:const Text('Common navigation and controls. Official text stays in its source language.'),value:CareLanguage.enabled(context),onChanged:(v)=>widget.onSetting('filipino',v)),
+    ]),
+    WorkspaceGroup(title:'Help and development',description:'Learn the tools and test the interface.',children:[
+     WorkspaceLink(icon:Icons.school_outlined,title:'Help and tutorials',subtitle:'Learn how the tools work',onTap:()=>openTool('Getting started',const Column(children:[GuideWelcome(),SizedBox(height:14),GuidePanel()]))),
+     WorkspaceLink(icon:Icons.speed,title:'Motion performance',subtitle:'Measure rendering on this device',onTap:()=>openTool('Motion performance',const PerformanceCheck())),
+     WorkspaceLink(icon:Icons.auto_awesome_outlined,title:'MotionCore lab',subtitle:'Explore interactive motion previews',onTap:()=>openTool('MotionCore',const MotionGallery())),
+    ]),
+    panel(const Text('Nainom 2.0 · Atlas\nUse sample records. Privacy and reminder reliability are not independently verified. Interaction checks cover selected pairs only.'))
   ],id:'settings');
-  @override Widget build(BuildContext context){visitedTabs.add(tab);final palette=StyleScope.of(context).colors;return Scaffold(appBar:AppBar(toolbarHeight:58,backgroundColor:palette.deep,foregroundColor:Colors.white,flexibleSpace:DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(colors:[palette.mid,palette.deep]))),title:const BrandHeader(onBlue:true),actions:[IconButton(tooltip:'Find tools',onPressed:openCommands,icon:const Icon(Icons.search_rounded)),IconButton(tooltip:'Family profiles',onPressed:openFamily,icon:const Icon(Icons.groups_outlined)),IconButton(tooltip:'Settings',onPressed:()=>setState(()=>tab=4),icon:const Icon(Icons.settings_outlined))]),extendBody:false,body:GlassBackdrop(child:Column(children:[if(storageError)const MaterialBanner(content:Text('Storage error. Records may be incomplete; changes are disabled.'),actions:[SizedBox.shrink()]),Expanded(child:IndexedStack(index:tab,children:[for(var index=0;index<5;index++)TickerMode(enabled:tab==index,child:visitedTabs.contains(index)?ActivePageMotion(active:tab==index,child:[today,cabinet,safety,library,settings][index]()):const SizedBox.shrink())]))])),floatingActionButton:tab==1?QuickMenu(canAdd:!saving&&!storageError,add:add,scan:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const ScanPage())),inventory:()=>openTool('Inventory',InventoryPage(prefs:widget.prefs))):null,bottomNavigationBar:CareNav(selected:tab,onChange:(i)=>setState(()=>tab=i),onAdd:saving||storageError?null:add));}
+  @override Widget build(BuildContext context){visitedTabs.add(tab);final palette=StyleScope.of(context).colors;return Scaffold(appBar:AppBar(toolbarHeight:58,backgroundColor:palette.deep,foregroundColor:Colors.white,flexibleSpace:DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(colors:[palette.mid,palette.deep]))),title:const BrandHeader(onBlue:true),actions:[IconButton(tooltip:'Find tools',onPressed:openCommands,icon:const Icon(Icons.search_rounded)),IconButton(tooltip:'Family profiles',onPressed:openFamily,icon:const Icon(Icons.groups_outlined)),IconButton(tooltip:'Settings',onPressed:()=>setState(()=>tab=4),icon:const Icon(Icons.settings_outlined))]),extendBody:false,body:GlassBackdrop(child:Column(children:[if(storageError)const MaterialBanner(content:Text('Storage error. Records may be incomplete; changes are disabled.'),actions:[SizedBox.shrink()]),Expanded(child:IndexedStack(index:tab,children:[for(var index=0;index<5;index++)TickerMode(enabled:tab==index,child:visitedTabs.contains(index)?ActivePageMotion(active:tab==index,child:[today,cabinet,safety,library,settings][index]()):const SizedBox.shrink())]))])),bottomNavigationBar:CareNav(selected:tab,onChange:(i)=>setState(()=>tab=i),onAdd:saving||storageError?null:add));}
 }
 
 class AddMedicine extends StatefulWidget {

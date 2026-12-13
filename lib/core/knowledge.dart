@@ -62,8 +62,8 @@ typedef RxLoader=Future<List<RxName>> Function(String term);
 
 class KnowledgeSearch extends StatefulWidget{
  final IndexLoader indexLoader;final CombinationLoader combinationLoader;final RxLoader rxLoader;
- final Future<List<LabelResult>> Function()? savedLoader;
- const KnowledgeSearch({super.key,this.indexLoader=fetchIndex,this.combinationLoader=fetchCombination,this.rxLoader=fetchRxNames,this.savedLoader});
+ final Future<List<LabelResult>> Function()? savedLoader;final String? initialQuery;
+ const KnowledgeSearch({super.key,this.indexLoader=fetchIndex,this.combinationLoader=fetchCombination,this.rxLoader=fetchRxNames,this.savedLoader,this.initialQuery});
  @override State<KnowledgeSearch> createState()=>_KnowledgeSearchState();
 }
 class _KnowledgeSearchState extends State<KnowledgeSearch>{
@@ -78,7 +78,7 @@ class _KnowledgeSearchState extends State<KnowledgeSearch>{
  String type='both',term='',activeType='both';
  String? error;IndexPageData? data;
  int page=1,generation=0;
- @override void initState(){super.initState();loadSaved();}
+ @override void initState(){super.initState();query.text=widget.initialQuery??'';loadSaved();}
  // Search history is session-only: never persist typed medical search terms.
  @override void dispose(){query.dispose();super.dispose();}
  Future<void> loadSaved()async{
