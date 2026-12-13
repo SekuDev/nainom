@@ -1,5 +1,7 @@
 # Nainom engineering and design contract
 
+**Web branch override:** For any web application change, read `web/MASTER_PLAN.md` first. Its web-native stack, Cloudflare Pages/Supabase plan, creative design standard, privacy rules and web release gates supersede Android-specific implementation instructions below. The Android project and historical guidance remain preserved on main. No clinical launch or real health data without independent review.
+
 Read this before changing the application. This is our project standard, not a transcription of another developer's private workflow.
 
 ## Product and interaction design
