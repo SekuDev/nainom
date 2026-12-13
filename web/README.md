@@ -1,7 +1,8 @@
 # Nainom
 Web-first sample-data rebuild, separate from Android. Visible product name is Nainom only.
 ## Run
-Run `node web/build.mjs` from the repository root, then `python -m http.server 8080 --directory web-dist`. Open http://localhost:8080. On Netlify select the continuum-web branch, leave base directory empty, use build command `node web/build.mjs`, and publish `web-dist` (netlify.toml provides defaults). HTTPS is required outside localhost. Do not replace the Android build.
+Run `node web/build.mjs` from the repository root, then `python -m http.server 8080 --directory web-dist`. Open http://localhost:8080. For Cloudflare Pages Git integration, choose continuum-web, framework None, root default, build command `node web/build.mjs`, output directory `web-dist`, NODE_VERSION=22. Netlify is not needed. HTTPS is required outside localhost. Do not replace the Android build.
+Read [MASTER_PLAN.md](MASTER_PLAN.md) for the web project standard and release gates.
 ## Delivered
 Responsive CSS grid, original SVG mark and instrument, layered gradient surfaces, motion preferences, hash navigation, daily and anchored 2/3/7-day sample recurrence, add/edit/end schedules, journal, undo, date selection, sample notes, appearance controls, offline shell and manifest, official reference links. No external rendering dependency or paid API.
 ## Safety and release
