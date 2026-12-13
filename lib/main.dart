@@ -90,13 +90,14 @@ class Home extends StatefulWidget {
 }
 class _HomeState extends State<Home> with WidgetsBindingObserver {
   int tab=0;final visitedTabs=<int>{0};
-  List<String> pinnedTools=[];String cabinetFilter='all',cabinetQuery='';bool simple=false;
+  List<String> pinnedTools=[];String cabinetFilter='all',cabinetQuery='',cabinetSort='custom',doseFilter='all';bool simple=false;
+  final cabinetSearch=TextEditingController();
   DateTime selected=DateTime.now();
   List<Medication> meds=[];
   Set<String> taken={};
   bool storageError=false, saving=false;
   @override void initState(){super.initState();WidgetsBinding.instance.addObserver(this);pinnedTools=(widget.prefs.getStringList('pinned_tools_v1')??[]).toSet().take(6).toList();simple=widget.prefs.getBool('simple_dashboard_v1')??false;try{final raw=widget.records;if(raw==null)throw StateError('Secure store unavailable');final data=RecordStore.validate(raw);meds=(data['meds'] as List).map((e)=>Medication.fromJson(Map<String,dynamic>.from(e as Map))).toList();taken=Set<String>.from(data['taken'] as List);}catch(_){storageError=true;}}
-  @override void dispose(){WidgetsBinding.instance.removeObserver(this);super.dispose();}
+  @override void dispose(){cabinetSearch.dispose();WidgetsBinding.instance.removeObserver(this);super.dispose();}
   @override void didChangeAppLifecycleState(AppLifecycleState state){if(state==AppLifecycleState.resumed && mounted)setState((){});}
   Future<void> save(List<Medication> next,Set<String> records,{String? confirmation}) async{
     if(storageError||saving)return;
@@ -136,10 +137,11 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     final unlogged=list.where((m)=>!taken.contains(m.doseKey(selected))).toList();
     final next=unlogged.isEmpty?(list.isEmpty?'No entries for this date':'All scheduled entries logged'):'${unlogged.first.name} · ${TimeOfDay(hour:unlogged.first.hour,minute:unlogged.first.minute).format(context)}';
     final current=dateKey(selected)==dateKey(DateTime.now());
+    final displayed=list.where((m)=>doseFilter=='all'||(doseFilter=='logged')==taken.contains(m.doseKey(selected))).toList();
     return page([
       WorkspaceTitle(title:current?'Today':'Your schedule',subtitle:MaterialLocalizations.of(context).formatFullDate(selected),icon:Icons.calendar_today_outlined),
       PulseDashboard(done:done,total:list.length,date:current?'Today':'Selected day',next:next,onOpen:()=>openTool('Insights',WeekInsights(meds:meds,taken:taken,today:DateTime.now()))),
-      DateStrip(selected:selected,onChange:(d)=>setState(()=>selected=d)),
+      DateStrip(selected:selected,onChange:(d)=>setState((){selected=d;doseFilter='all';})),
       Row(children:[Expanded(child:Text('Medication schedule',style:Theme.of(context).textTheme.titleLarge)),IconButton(tooltip:'Open schedule calendar',onPressed:openCalendar,icon:const Icon(Icons.calendar_month_outlined))]),
       if(list.isEmpty)GlassPanel(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         Row(children:[const KapBuddy(size:72),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -148,7 +150,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         ]))]),
         const SizedBox(height:10),if(meds.isEmpty)FilledButton.icon(onPressed:saving||storageError?null:add,icon:const Icon(Icons.add),label:const Text('Add medicine'))else OutlinedButton(onPressed:()=>setState(()=>tab=1),child:const Text('View my medicines'))
       ])),
-      ...list.map((m)=>DoseSurface(key:ValueKey(m.doseKey(selected)),med:m,logged:taken.contains(m.doseKey(selected)),enabled:!saving&&!storageError&&dateKey(selected).compareTo(dateKey(DateTime.now()))<=0,onToggle:()=>toggle(m))),
+      if(list.isNotEmpty)Wrap(spacing:6,runSpacing:5,children:[for(final option in [('all','All (${list.length})'),('unlogged','Not logged (${list.length-done})'),('logged','Logged ($done)')])ChoiceChip(label:Text(option.$2),selected:doseFilter==option.$1,onSelected:(_)=>setState(()=>doseFilter=option.$1))]),
+      if(list.isNotEmpty&&displayed.isEmpty)const GlassPanel(padding:EdgeInsets.all(16),child:Text('No entries in this view. Choose another filter.')),
+      for(final period in SchedulePeriod.values)if(displayed.any((m)=>periodForHour(m.hour)==period))...[
+        SchedulePeriodHeading(period:period,count:displayed.where((m)=>periodForHour(m.hour)==period).length),
+        for(final m in displayed.where((m)=>periodForHour(m.hour)==period))DoseSurface(key:ValueKey(m.doseKey(selected)),med:m,logged:taken.contains(m.doseKey(selected)),enabled:!saving&&!storageError&&dateKey(selected).compareTo(dateKey(DateTime.now()))<=0,onToggle:()=>toggle(m)),
+      ],
       if(!simple)...[
         WorkspaceGroup(title:'Quick tools',description:'Keep your day organized.',children:[
           WorkspaceLink(icon:Icons.menu_book_outlined,title:'Medicine finder',subtitle:'Find an official reference',onTap:()=>setState(()=>tab=3)),
@@ -183,19 +190,21 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     bool ended(Medication m)=>m.endDate.isNotEmpty&&m.endDate.compareTo(dateKey(today))<0;
     bool upcoming(Medication m)=>m.startDate.isNotEmpty&&m.startDate.compareTo(dateKey(today))>0;
     final rows=meds.where((m)=>'${m.name} ${m.ingredient} ${m.strength}'.toLowerCase().contains(cabinetQuery)).where((m)=>cabinetFilter=='all'||cabinetFilter=='active'&&m.activeOn(today)||cabinetFilter=='ended'&&ended(m)||cabinetFilter=='upcoming'&&upcoming(m)).toList();
+    if(cabinetSort=='name')rows.sort((a,b)=>a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    if(cabinetSort=='time')rows.sort((a,b)=>(a.hour*60+a.minute).compareTo(b.hour*60+b.minute));
     return page([
       const WorkspaceTitle(title:'My medicines',subtitle:'Your recorded schedules and medicine details.',icon:Icons.medication_outlined),
       GlassPanel(padding:const EdgeInsets.all(15),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
        Text('${meds.length} schedule entries',style:Theme.of(context).textTheme.titleLarge),
        const SizedBox(height:6),Text('${meds.where((m)=>m.activeOn(today)).length} active · ${meds.where(upcoming).length} upcoming · ${meds.where(ended).length} ended'),
        const SizedBox(height:12),
-       TextField(onChanged:(value)=>setState(()=>cabinetQuery=value.trim().toLowerCase()),decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Search your medicines')),
+       TextField(controller:cabinetSearch,onChanged:(value)=>setState(()=>cabinetQuery=value.trim().toLowerCase()),decoration:InputDecoration(prefixIcon:const Icon(Icons.search),hintText:'Search your medicines',suffixIcon:ClearAction(controller:cabinetSearch,onClear:(){cabinetSearch.clear();setState(()=>cabinetQuery='');}))),
        const SizedBox(height:9),Wrap(spacing:6,runSpacing:5,children:[for(final e in [('all','All'),('active','Active'),('upcoming','Upcoming'),('ended','Ended')])ChoiceChip(label:Text(e.$2),selected:cabinetFilter==e.$1,onSelected:(value){if(value)setState(()=>cabinetFilter=e.$1);})]),
        const SizedBox(height:8),FilledButton.icon(onPressed:saving||storageError?null:add,icon:const Icon(Icons.add),label:const Text('Add schedule'))
       ])),
       if(meds.isEmpty)const EmptyPanel(icon:Icons.medication_outlined,title:'Your cabinet is empty',subtitle:'Use sample records to explore the organizer.'),
       if(meds.isNotEmpty&&rows.isEmpty)const GlassPanel(padding:EdgeInsets.all(16),child:Text('No schedules match your search and filter.')),
-      if(rows.isNotEmpty)Text('${rows.length} matching entries',style:Theme.of(context).textTheme.labelLarge),
+      if(rows.isNotEmpty)Wrap(alignment:WrapAlignment.spaceBetween,crossAxisAlignment:WrapCrossAlignment.center,spacing:8,children:[Text('${rows.length} matching entries',style:Theme.of(context).textTheme.labelLarge),DropdownButton<String>(value:cabinetSort,items:const [DropdownMenuItem(value:'custom',child:Text('Custom order')),DropdownMenuItem(value:'name',child:Text('Name A–Z')),DropdownMenuItem(value:'time',child:Text('Schedule time'))],onChanged:(value){if(value!=null)setState(()=>cabinetSort=value);})]),
       for(final med in rows)CabinetEntry(key:ValueKey(med.id),med:med,today:today,open:()=>openMedicine(med),remove:saving||storageError?null:()=>removeMedicine(med)),
       WorkspaceGroup(title:'Manage medicines',description:'Package information and supply notes.',children:[
         WorkspaceLink(icon:Icons.qr_code_scanner,title:'Package scanner',subtitle:'Read printed text or barcodes',onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const ScanPage()))),
@@ -273,9 +282,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
      WorkspaceLink(icon:Icons.speed,title:'Motion performance',subtitle:'Measure rendering on this device',onTap:()=>openTool('Motion performance',const PerformanceCheck())),
      WorkspaceLink(icon:Icons.auto_awesome_outlined,title:'MotionCore lab',subtitle:'Explore interactive motion previews',onTap:()=>openTool('MotionCore',const MotionGallery())),
     ]),
-    panel(const Text('Nainom 2.0 · Atlas\nUse sample records. Privacy and reminder reliability are not independently verified. Interaction checks cover selected pairs only.'))
+    panel(const Text('Nainom 2.1 · Atlas\nUse sample records. Privacy and reminder reliability are not independently verified. Interaction checks cover selected pairs only.'))
   ],id:'settings');
-  @override Widget build(BuildContext context){visitedTabs.add(tab);final palette=StyleScope.of(context).colors;return Scaffold(appBar:AppBar(toolbarHeight:58,backgroundColor:palette.deep,foregroundColor:Colors.white,flexibleSpace:DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(colors:[palette.mid,palette.deep]))),title:const BrandHeader(onBlue:true),actions:[IconButton(tooltip:'Find tools',onPressed:openCommands,icon:const Icon(Icons.search_rounded)),IconButton(tooltip:'Family profiles',onPressed:openFamily,icon:const Icon(Icons.groups_outlined)),IconButton(tooltip:'Settings',onPressed:()=>setState(()=>tab=4),icon:const Icon(Icons.settings_outlined))]),extendBody:false,body:GlassBackdrop(child:Column(children:[if(storageError)const MaterialBanner(content:Text('Storage error. Records may be incomplete; changes are disabled.'),actions:[SizedBox.shrink()]),Expanded(child:IndexedStack(index:tab,children:[for(var index=0;index<5;index++)TickerMode(enabled:tab==index,child:visitedTabs.contains(index)?ActivePageMotion(active:tab==index,child:[today,cabinet,safety,library,settings][index]()):const SizedBox.shrink())]))])),bottomNavigationBar:CareNav(selected:tab,onChange:(i)=>setState(()=>tab=i),onAdd:saving||storageError?null:add));}
+  @override Widget build(BuildContext context){visitedTabs.add(tab);final c=Theme.of(context).colorScheme;return Scaffold(appBar:AppBar(toolbarHeight:60,backgroundColor:c.surface,foregroundColor:c.primary,shape:Border(bottom:BorderSide(color:c.outlineVariant)),title:const BrandHeader(),actions:[IconButton(tooltip:'Find tools',onPressed:openCommands,icon:const Icon(Icons.search_rounded)),IconButton(tooltip:'Family profiles',onPressed:openFamily,icon:const Icon(Icons.groups_outlined)),IconButton(tooltip:'Settings',onPressed:()=>setState(()=>tab=4),icon:const Icon(Icons.settings_outlined))]),extendBody:false,body:GlassBackdrop(child:Column(children:[if(storageError)const MaterialBanner(content:Text('Storage error. Records may be incomplete; changes are disabled.'),actions:[SizedBox.shrink()]),Expanded(child:IndexedStack(index:tab,children:[for(var index=0;index<5;index++)TickerMode(enabled:tab==index,child:visitedTabs.contains(index)?ActivePageMotion(active:tab==index,child:[today,cabinet,safety,library,settings][index]()):const SizedBox.shrink())]))])),bottomNavigationBar:CareNav(selected:tab,onChange:(i)=>setState(()=>tab=i),onAdd:saving||storageError?null:add));}
 }
 
 class AddMedicine extends StatefulWidget {

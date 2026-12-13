@@ -76,3 +76,16 @@ class CabinetEntry extends StatelessWidget{
   ]));
  }
 }
+
+enum SchedulePeriod { overnight,morning,afternoon,evening }
+SchedulePeriod periodForHour(int hour)=>hour<6?SchedulePeriod.overnight:hour<12?SchedulePeriod.morning:hour<18?SchedulePeriod.afternoon:SchedulePeriod.evening;
+class SchedulePeriodHeading extends StatelessWidget{
+ final SchedulePeriod period;final int count;
+ const SchedulePeriodHeading({super.key,required this.period,required this.count});
+ @override Widget build(BuildContext context){
+  final c=Theme.of(context).colorScheme;
+  final name=const ['Overnight','Morning','Afternoon','Evening'][period.index];
+  final icon=const [Icons.nightlight_outlined,Icons.wb_sunny_outlined,Icons.light_mode_outlined,Icons.nights_stay_outlined][period.index];
+  return Row(children:[Container(width:34,height:34,decoration:BoxDecoration(color:c.primaryContainer,borderRadius:BorderRadius.circular(10)),child:Icon(icon,size:20,color:c.onPrimaryContainer)),const SizedBox(width:8),Expanded(child:Text(name,style:Theme.of(context).textTheme.titleMedium)),Text('$count ${count==1?'entry':'entries'}',style:Theme.of(context).textTheme.bodySmall)]);
+ }
+}

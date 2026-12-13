@@ -31,7 +31,7 @@ class Azure {
 class BrandHeader extends StatelessWidget {
   final bool onBlue;
   const BrandHeader({super.key,this.onBlue=false});
-  @override Widget build(BuildContext context)=>Row(children:[Container(width:44,height:44,padding:const EdgeInsets.all(5),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(13)),child:const ContinuumMark(size:34)),const SizedBox(width:10),Flexible(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[Text('nainom.',style:Theme.of(context).textTheme.titleLarge?.copyWith(color:onBlue?Colors.white:Theme.of(context).colorScheme.primary,fontWeight:FontWeight.w800,letterSpacing:-1.5,fontSize:27))]))]);
+  @override Widget build(BuildContext context)=>Row(children:[Container(width:42,height:42,padding:const EdgeInsets.all(5),decoration:BoxDecoration(color:Colors.white,borderRadius:BorderRadius.circular(14),border:Border.all(color:Theme.of(context).colorScheme.outlineVariant)),child:const ContinuumMark(size:32)),const SizedBox(width:10),Flexible(child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[FittedBox(fit:BoxFit.scaleDown,alignment:Alignment.centerLeft,child:Text('nainom.',style:Theme.of(context).textTheme.titleLarge?.copyWith(color:onBlue?Colors.white:Theme.of(context).colorScheme.primary,fontWeight:FontWeight.w800,letterSpacing:-1.5,fontSize:27)))]))]);
 }
 class SectionHero extends StatelessWidget {
   final String eyebrow,title,subtitle; final IconData icon;

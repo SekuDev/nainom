@@ -18,21 +18,22 @@ class _ContinuumIntroState extends State<ContinuumIntro> with SingleTickerProvid
   @override void dispose(){motion.dispose();super.dispose();}
   double phase(double t,double a,double b)=>Curves.easeOutCubic.transform(((t-a)/(b-a)).clamp(0.0,1.0).toDouble());
   @override Widget build(BuildContext context)=>Scaffold(backgroundColor:const Color(0xff061934),body:SafeArea(child:AnimatedBuilder(animation:motion,builder:(context,_){
-    final t=motion.value,word=phase(t,.78,.98),stage=phase(t,0,.27),assembled=phase(t,.65,.95);
+    final t=motion.value,word=phase(t,.55,.92),stage=phase(t,0,.27),assembled=phase(t,.65,.95);
     return Stack(fit:StackFit.expand,children:[
-      const DecoratedBox(decoration:BoxDecoration(gradient:RadialGradient(center:Alignment(0,-.12),radius:1.0,colors:[Color(0xffd6f3ff),Color(0xff7cc7ee),Color(0xff1764b9),Color(0xff0b326a)]))),
+      const DecoratedBox(decoration:BoxDecoration(gradient:RadialGradient(center:Alignment(0,-.12),radius:1.0,colors:[Color(0xff286cc1),Color(0xff124582),Color(0xff0b2852),Color(0xff061934)]))),
       FluidField(phase:t),
       RepaintBoundary(child:CustomPaint(painter:_IntroField(t))),
       Center(child:SingleChildScrollView(padding:const EdgeInsets.all(20),child:Column(mainAxisSize:MainAxisSize.min,children:[
         LayoutBuilder(builder:(context,box){final size=math.min(270.0,box.maxWidth*.82);return SizedBox(width:size,height:size,child:Stack(fit:StackFit.expand,children:[
           IgnorePointer(child:CustomPaint(painter:_PrismStage(stage,assembled,t))),
           Padding(padding:EdgeInsets.all(size*.10),child:Stack(fit:StackFit.expand,children:[
+            if(t<.15)Opacity(opacity:(1-t/.15).clamp(0.0,1.0).toDouble()*.24,child:const ContinuumMark(size:160)),
             for(var n=0;n<6;n++)_AssemblyPart(index:n,progress:phase(t,[.07,.19,.31,.43,.54,.65][n],[.32,.46,.58,.69,.79,.88][n])),
           ])),
           IgnorePointer(child:CustomPaint(painter:_AssemblyLight(phase(t,.71,.96))))
         ]));}),
         const SizedBox(height:18),
-        Opacity(opacity:word,child:Transform.translate(offset:Offset(0,12*(1-word)),child:Transform.scale(scale:.96+.04*word,child:const Text('nainom.',style:TextStyle(fontFamily:'Jakarta',fontSize:51,fontWeight:FontWeight.w800,letterSpacing:-3,color:Color(0xff062e79)))))),
+        Opacity(opacity:.35+.65*word,child:Transform.translate(offset:Offset(0,12*(1-word)),child:Transform.scale(scale:.96+.04*word,child:const Text('nainom.',style:TextStyle(fontFamily:'Jakarta',fontSize:51,fontWeight:FontWeight.w800,letterSpacing:-3,color:Colors.white))))),
       ]))),
       Positioned(top:0,left:0,child:Semantics(label:widget.message,liveRegion:true,child:const SizedBox.shrink()))
     ]);

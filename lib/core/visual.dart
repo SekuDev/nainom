@@ -85,12 +85,12 @@ class PulseDashboard extends StatelessWidget{
  @override Widget build(BuildContext context){
  final ratio=total<=0?0.0:(done/total).clamp(0.0,1.0).toDouble();
  final palette=StyleScope.of(context).colors;
- return Container(clipBehavior:Clip.antiAlias,decoration:BoxDecoration(borderRadius:BorderRadius.circular(30),gradient:LinearGradient(colors:[palette.deep,palette.mid,palette.deep],begin:Alignment.topLeft,end:Alignment.bottomRight),boxShadow:const [BoxShadow(color:Color(0x331559c9),blurRadius:25,offset:Offset(0,9))]),child:Stack(children:[
+ return Container(clipBehavior:Clip.antiAlias,decoration:BoxDecoration(borderRadius:BorderRadius.circular(28),gradient:LinearGradient(colors:[palette.deep,Color.lerp(palette.deep,palette.mid,.68)!,palette.deep],begin:Alignment.topLeft,end:Alignment.bottomRight),boxShadow:[BoxShadow(color:palette.deep.withOpacity(.20),blurRadius:20,offset:const Offset(0,6))]),child:Stack(children:[
  Positioned.fill(child:IgnorePointer(child:TweenAnimationBuilder<double>(tween:Tween(begin:0,end:1),duration:MotionCore.duration(context,1150),builder:(context,t,_)=>CustomPaint(painter:_HeroField(t))))),
  const Positioned.fill(child:FluidField()),
- Padding(padding:const EdgeInsets.all(21),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+ Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
  Text(date,style:const TextStyle(color:Color(0xffdaedff),fontWeight:FontWeight.w700,fontSize:12)),
- const SizedBox(height:20),
+ const SizedBox(height:12),
  LayoutBuilder(builder:(context,box){
   final scale=MediaQuery.textScalerOf(context).scale(1),stacked=box.maxWidth<210||scale>1.35;
   final summary=Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -104,8 +104,8 @@ class PulseDashboard extends StatelessWidget{
   ]))));
   return stacked?Column(key:const ValueKey('dashboard-stacked'),crossAxisAlignment:CrossAxisAlignment.start,children:[summary,const SizedBox(height:12),Center(child:dial)]):Row(children:[Expanded(child:summary),const SizedBox(width:12),dial]);
  }),
- const SizedBox(height:19),
- MotionSurface(onTap:onOpen,radius:BorderRadius.circular(18),child:Container(padding:const EdgeInsets.all(13),decoration:BoxDecoration(color:Colors.white.withOpacity(.12),border:Border.all(color:Colors.white24),borderRadius:BorderRadius.circular(18)),child:Row(children:[const Icon(Icons.schedule_rounded,color:Colors.white),const SizedBox(width:10),Expanded(child:CareText(next,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w700))),const Icon(Icons.chevron_right,color:Colors.white)])))
+ const SizedBox(height:12),
+ MotionSurface(onTap:onOpen,radius:BorderRadius.circular(18),child:Container(padding:const EdgeInsets.all(13),decoration:BoxDecoration(color:Colors.white.withOpacity(.12),border:Border.all(color:Colors.white24),borderRadius:BorderRadius.circular(18)),child:Row(children:[const Icon(Icons.schedule_rounded,color:Colors.white),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Record overview',style:TextStyle(color:Color(0xffdbeeff),fontSize:11)),CareText(next,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w700))])),const Icon(Icons.chevron_right,color:Colors.white)])))
  ]))
  ]));
  }
