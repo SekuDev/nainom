@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:nainom/main.dart';
 import 'package:nainom/core/design.dart';
 import 'package:nainom/core/medication.dart';
+import 'package:nainom/core/visual.dart';
 
 void main(){
  testWidgets('disabled add slot leaves all destinations in place',(t)async{
@@ -25,12 +26,28 @@ void main(){
   const second=Medication(id:'b',name:'Fixture evening',ingredient:'',instruction:'',hour:18,minute:0);
   final raw=jsonEncode({'meds':[first.toJson(),second.toJson()],'taken':[first.doseKey(DateTime.now())]});
   await t.pumpWidget(MaterialApp(theme:Azure.theme(Brightness.light),home:MediaQuery(data:const MediaQueryData(size:Size(393,850),disableAnimations:true),child:Home(prefs:prefs,records:raw,dark:false,large:false,reduce:true,onSetting:(_,__){}))));
-  await t.pump();
-  final chip=find.text('Not logged (1)');await t.ensureVisible(chip);await t.tap(chip);await t.pumpAndSettle();
-  expect(find.text('Fixture morning'),findsNothing);
-  expect(find.text('Fixture evening'),findsWidgets);
-  final logged=find.text('Logged (1)');await t.ensureVisible(logged);await t.tap(logged);await t.pumpAndSettle();
-  expect(find.text('Fixture morning'),findsWidgets);
+  await t.pumpAndSettle();
+  final scrollable=find.descendant(of:find.byKey(const PageStorageKey('today')),matching:find.byType(Scrollable)).first;
+  Future<void> choose(String value)async{
+   final chip=find.byKey(ValueKey('dose-filter-$value'));
+   await t.scrollUntilVisible(chip,180,scrollable:scrollable);
+   await t.ensureVisible(chip);
+   await t.pumpAndSettle();
+   // Ensure the chip is in the actual body viewport, not behind the dock.
+   expect(chip.hitTestable(),findsOneWidget);
+   await t.tap(chip);await t.pumpAndSettle();
+   expect(t.widget<ChoiceChip>(chip).selected,true);
+  }
+  final firstCard=find.byKey(ValueKey(first.doseKey(DateTime.now())));
+  final secondCard=find.byKey(ValueKey(second.doseKey(DateTime.now())));
+  await choose('unlogged');
+  expect(firstCard,findsNothing);
+  await t.scrollUntilVisible(secondCard,120,scrollable:scrollable);
+  expect(t.widget<DoseSurface>(secondCard).logged,false);
+  await choose('logged');
+  expect(secondCard,findsNothing);
+  await t.scrollUntilVisible(firstCard,120,scrollable:scrollable);
+  expect(t.widget<DoseSurface>(firstCard).logged,true);
   await t.tap(find.byKey(const ValueKey('nav-icon-1')));await t.pumpAndSettle();
   expect(find.text('My medicines'),findsOneWidget);
   expect(t.takeException(),isNull);

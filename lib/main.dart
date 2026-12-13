@@ -152,7 +152,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         ]))]),
         const SizedBox(height:10),if(meds.isEmpty)FilledButton.icon(onPressed:saving||storageError?null:add,icon:const Icon(Icons.add),label:const Text('Add medicine'))else OutlinedButton(onPressed:()=>setState(()=>tab=1),child:const Text('View my medicines'))
       ])),
-      if(list.isNotEmpty)Wrap(spacing:6,runSpacing:5,children:[for(final option in [('all','All (${list.length})'),('unlogged','Not logged (${list.length-done})'),('logged','Logged ($done)')])ChoiceChip(label:Text(option.$2),selected:doseFilter==option.$1,onSelected:(_)=>setState(()=>doseFilter=option.$1))]),
+      if(list.isNotEmpty)Wrap(spacing:6,runSpacing:5,children:[for(final option in [('all','All (${list.length})'),('unlogged','Not logged (${list.length-done})'),('logged','Logged ($done)')])ChoiceChip(key:ValueKey('dose-filter-${option.$1}'),label:Text(option.$2),selected:doseFilter==option.$1,onSelected:(_)=>setState(()=>doseFilter=option.$1))]),
       if(list.isNotEmpty&&displayed.isEmpty)const GlassPanel(padding:EdgeInsets.all(16),child:Text('No entries in this view. Choose another filter.')),
       for(final period in SchedulePeriod.values)if(displayed.any((m)=>periodForHour(m.hour)==period))...[
         SchedulePeriodHeading(period:period,count:displayed.where((m)=>periodForHour(m.hour)==period).length),
