@@ -69,6 +69,8 @@ class KnowledgeSearch extends StatefulWidget{
 class _KnowledgeSearchState extends State<KnowledgeSearch>{
  final query=TextEditingController();
  final saved=<String,LabelResult>{};
+ bool inputEdited=false;
+ DateTime? retrievedAt;
  bool loading=false,showSaved=false,names=false,saving=false,savedError=false,savedReady=false;
  bool combinationMode=false,rxLoading=false,rxAttempted=false;
  String? rxError,activeRxcui,activeLiteral;
@@ -99,12 +101,12 @@ class _KnowledgeSearchState extends State<KnowledgeSearch>{
  if(value.isEmpty&&browseNames!=true&&rxcui==null){generation++;setState((){loading=false;data=null;parsed=null;error='Enter a medicine name, or use Browse source index under Advanced search.';});return;}
  final q=literal==null?MedicineQuery.parse(value):MedicineQuery(value,[cleanMedicineName(literal)]);
  final useNames=!q.combination&&(browseNames??names);
- final filter=requested==1&&name==null?type:requested==1&&literal!=null?type:requested==1&&value!=term?type:activeType;
+ final filter=requested==1?type:activeType;
  final code=rxcui;
  if(value.length>150||literal==null&&value.isNotEmpty&&!q.valid){generation++;setState((){loading=false;data=null;parsed=null;showSaved=false;rxRows=[];rxLoading=false;error='Enter up to five medicine names, separated by +, or use literal search for a printed brand name.';});return;}
  FocusScope.of(context).unfocus();
  final ticket=++generation;
- setState((){loading=true;error=null;showSaved=false;names=useNames;data=null;term=value;activeType=filter;page=requested;parsed=q;combinationMode=q.combination&&code==null;activeRxcui=code;activeLiteral=literal;rxRows=[];rxError=null;rxLoading=false;rxAttempted=false;if(value.isNotEmpty){recent.remove(value);recent.insert(0,value);if(recent.length>5)recent.removeLast();}});
+ setState((){inputEdited=false;retrievedAt=null;loading=true;error=null;showSaved=false;names=useNames;data=null;term=value;activeType=filter;page=requested;parsed=q;combinationMode=q.combination&&code==null;activeRxcui=code;activeLiteral=literal;rxRows=[];rxError=null;rxLoading=false;rxAttempted=false;if(value.isNotEmpty){recent.remove(value);recent.insert(0,value);if(recent.length>5)recent.removeLast();}});
  try{
   IndexPageData result;
   if(q.combination&&code==null){
@@ -113,7 +115,7 @@ class _KnowledgeSearchState extends State<KnowledgeSearch>{
   }else{
    result=await widget.indexLoader(code!=null?'':literal??q.sourceTerm,page:requested,names:useNames,type:filter,rxcui:code);
   }
-  if(mounted&&ticket==generation)setState(()=>data=result);
+  if(mounted&&ticket==generation)setState((){data=result;retrievedAt=DateTime.now();});
  }catch(_){if(mounted&&ticket==generation)setState(()=>error='Could not retrieve source records. Check your connection and retry.');}
  finally{if(mounted&&ticket==generation)setState(()=>loading=false);}
  }
@@ -121,12 +123,13 @@ class _KnowledgeSearchState extends State<KnowledgeSearch>{
   final q=parsed;if(q==null||!q.valid||rxLoading)return;
   final ticket=generation;
   setState((){rxLoading=true;rxAttempted=true;rxError=null;rxRows=[];});
-  try{final rows=await widget.rxLoader(q.sourceTerm);if(mounted&&ticket==generation)setState(()=>rxRows=rows);}
+  try{final rows=await widget.rxLoader(q.rxTerm);if(mounted&&ticket==generation)setState(()=>rxRows=rows);}
   catch(_){if(mounted&&ticket==generation)setState(()=>rxError='RxNorm lookup unavailable. Try again later.');}
   finally{if(mounted&&ticket==generation)setState(()=>rxLoading=false);}
  }
- void clear(){query.clear();generation++;setState((){data=null;error=null;loading=false;showSaved=false;term='';page=1;parsed=null;combinationMode=false;activeRxcui=null;activeLiteral=null;rxRows=[];rxError=null;rxLoading=false;rxAttempted=false;});}
+ void clear(){query.clear();generation++;setState((){inputEdited=false;retrievedAt=null;data=null;error=null;loading=false;showSaved=false;term='';page=1;parsed=null;combinationMode=false;activeRxcui=null;activeLiteral=null;rxRows=[];rxError=null;rxLoading=false;rxAttempted=false;});}
  void chooseTerm(String name){query.text=name;setState(()=>type='both');search(browseNames:false,name:name);}
+ void editQuery(String value){if(value.trim()==term)return;generation++;setState((){inputEdited=true;loading=false;rxLoading=false;data=null;parsed=null;error=null;retrievedAt=null;rxRows=[];rxAttempted=false;rxError=null;showSaved=false;});}
  Future<void> localPortal()async{try{if(!await launchUrl(Uri.parse('https://verification.fda.gov.ph/'),mode:LaunchMode.externalApplication))throw StateError('Unavailable');}catch(_){if(mounted)careToast(context,'Could not open the registration portal.',error:true);}}
  @override Widget build(BuildContext context){
  final c=Theme.of(context).colorScheme,q=parsed;
@@ -139,10 +142,11 @@ class _KnowledgeSearchState extends State<KnowledgeSearch>{
    Text('Find a medicine',style:Theme.of(context).textTheme.headlineSmall),
    const SizedBox(height:5),const Text('Search a brand, generic name or ingredients joined with +.'),
    const SizedBox(height:12),
-   TextField(controller:query,maxLength:150,textInputAction:TextInputAction.search,onSubmitted:(_)=>search(browseNames:false),decoration:InputDecoration(hintText:'e.g. paracetamol + ibuprofen',labelText:'Medicine name or ingredients',prefixIcon:const Icon(Icons.search),suffixIcon:ClearAction(controller:query,onClear:clear),counterText:'')),
+   TextField(controller:query,maxLength:150,textInputAction:TextInputAction.search,onChanged:editQuery,onSubmitted:(_)=>search(browseNames:false),decoration:InputDecoration(hintText:'e.g. paracetamol + ibuprofen',labelText:'Medicine name or ingredients',prefixIcon:const Icon(Icons.search),suffixIcon:ClearAction(controller:query,onClear:clear),counterText:'')),
+   if(inputEdited)ValueListenableBuilder<TextEditingValue>(valueListenable:query,builder:(context,value,_){final suggestions=localMedicineSuggestions(value.text,referenceNames);return suggestions.isEmpty?const SizedBox.shrink():Padding(padding:const EdgeInsets.only(top:8),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Local name suggestions'),Wrap(spacing:6,runSpacing:4,children:[for(final name in suggestions)ActionChip(label:Text(name),onPressed:()=>chooseTerm(name))])]));}),
    const SizedBox(height:9),
    FilledButton.icon(onPressed:loading?null:()=>search(browseNames:false),icon:const Icon(Icons.search),label:const Text('Search official labels')),
-   if(!hasResults)...[
+   if(!hasResults&&!inputEdited)...[
     const SizedBox(height:8),Text('Try a search',style:Theme.of(context).textTheme.labelLarge),
     Wrap(spacing:6,runSpacing:4,children:[for(final name in ['Paracetamol','Ibuprofen + Paracetamol','Amoxicillin','Salbutamol'])ActionChip(label:Text(name),onPressed:()=>chooseTerm(name))]),
    ],
@@ -151,7 +155,8 @@ class _KnowledgeSearchState extends State<KnowledgeSearch>{
     Wrap(spacing:8,runSpacing:6,children:[OutlinedButton(onPressed:loading?null:()=>search(browseNames:true),child:const Text('Find names')),TextButton(onPressed:loading?null:(){query.clear();search(browseNames:true,name:'');},child:const Text('Browse source index')),TextButton(onPressed:loading?null:(){final value=query.text.trim();if(value.isNotEmpty)search(browseNames:false,name:value,literal:value);},child:const Text('Search exact printed name'))]),
     const Text('Name-type filters apply to single-name searches. Ingredient combinations use a separate source search.')
    ]),
-   const Text('Search terms go to public US reference services. Do not enter personal details.',style:TextStyle(fontSize:12))
+   const Text('Search terms go to public US reference services. Do not enter personal details.',style:TextStyle(fontSize:12)),
+   const SizedBox(height:8),Wrap(spacing:6,runSpacing:4,children:[ActionChip(avatar:const Icon(Icons.bookmark_outline,size:18),label:Text('Saved (${saved.length})'),onPressed:()=>setState(()=>showSaved=true)),ActionChip(avatar:const Icon(Icons.offline_pin_outlined,size:18),label:const Text('Offline'),onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const OfflineLibrary()))),ActionChip(avatar:const Icon(Icons.verified_outlined,size:18),label:const Text('PH registration'),onPressed:localPortal)])
   ])),
   const SizedBox(height:12),
   if(showSaved)Row(children:[Expanded(child:Text('Saved references',style:Theme.of(context).textTheme.titleLarge)),TextButton(onPressed:()=>setState(()=>showSaved=false),child:const Text('Back to search'))]),
@@ -164,11 +169,13 @@ class _KnowledgeSearchState extends State<KnowledgeSearch>{
   if(!showSaved&&error!=null)GlassPanel(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(error!,style:TextStyle(color:c.error)),TextButton.icon(onPressed:()=>search(requested:page,browseNames:names,name:term,rxcui:activeRxcui,literal:activeLiteral),icon:const Icon(Icons.refresh),label:const Text('Retry'))])),
   if(showSaved&&saved.isEmpty)const GlassPanel(padding:EdgeInsets.all(16),child:Text('No saved references yet. Save a product label from search results.')),
   if(!showSaved&&data!=null)...[
+   const SizedBox(height:8),
+   GlassPanel(padding:const EdgeInsets.all(12),child:Row(children:[Icon(Icons.cloud_done_outlined,color:c.primary),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(combinationMode?'openFDA response':'DailyMed response',style:Theme.of(context).textTheme.titleMedium),Text('Query: ${term.isEmpty?'Source index':term}',style:Theme.of(context).textTheme.bodySmall),if(retrievedAt!=null)Text('Retrieved ${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(retrievedAt!))}',style:Theme.of(context).textTheme.bodySmall)]))])),
    const SizedBox(height:8),Text(combinationMode?'Combination label candidates':names?'Medicine names':'Official product labels',style:Theme.of(context).textTheme.titleLarge),
    const SizedBox(height:5),
    Text(data!.total==0?'No source records returned':combinationMode?'${rows.length} exact ingredient-set candidates on this page · ${data!.total} source records before filtering':'${data!.total} source records · Page $page of ${data!.pages}',style:Theme.of(context).textTheme.labelLarge),
    if(combinationMode)const Text('Candidates contain the requested ingredient names in openFDA metadata. Verify the full label, strength, route, manufacturer and local registration. This is not advice to take medicines together.'),
-   if(data!.total==0||combinationMode&&rows.isEmpty)GlassPanel(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+   if(data!.total==0||(names?data!.names.isEmpty:rows.isEmpty))GlassPanel(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
     Text('No matching candidates on this page',style:Theme.of(context).textTheme.titleMedium),const SizedBox(height:5),
     const Text('The source may use a different name or lack matching metadata. No result does not mean a product does not exist.'),
     if(q!=null&&q.combination)Wrap(spacing:6,children:[for(final name in q.ingredients)ActionChip(label:Text('Search $name'),onPressed:()=>chooseTerm(name))]),
@@ -187,6 +194,7 @@ class _KnowledgeSearchState extends State<KnowledgeSearch>{
    const SizedBox(height:8),GlassPanel(padding:const EdgeInsets.all(13),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Known US reference',style:TextStyle(fontWeight:FontWeight.bold)),const Text('Advil Dual Action with Acetaminophen: an independently located DailyMed label for these ingredient names. Not a search result or a local brand match. The current label is fetched when opened.'),TextButton.icon(onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>LabelDetailPage(title:'Advil Dual Action with Acetaminophen',setId:'55cd65fc-91bf-4979-e063-6294a90ab9b7',published:'Reference link',source:Uri.https('dailymed.nlm.nih.gov','/dailymed/drugInfo.cfm',{'setid':'55cd65fc-91bf-4979-e063-6294a90ab9b7'}),discoverySource:'Curated DailyMed reference'))),icon:const Icon(Icons.article_outlined),label:const Text('Open reference label'))]))
   ],
   if(!showSaved&&q!=null&&q.valid&&activeRxcui==null&&error!=null)TextButton.icon(onPressed:rxLoading?null:lookupRx,icon:const Icon(Icons.manage_search),label:const Text('Try RxNorm instead')),
+  if(!showSaved&&data!=null&&q!=null&&q.valid&&activeRxcui==null&&rows.isNotEmpty)TextButton.icon(onPressed:rxLoading?null:lookupRx,icon:const Icon(Icons.manage_search),label:const Text('Explore RxNorm product names')),
   if(!showSaved&&rxLoading)const LinearProgressIndicator(),
   if(!showSaved&&rxError!=null)Text(rxError!),
   if(!showSaved&&rxAttempted&&!rxLoading&&rxError==null)...[

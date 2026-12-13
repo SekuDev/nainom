@@ -90,3 +90,5 @@ Atlas workspace redesign: daily schedule and date controls first, compact empty 
 Atlas guided schedule editor: three steps (details, timing, review), persistent draft controllers, required name validation, duplicate time and recurrence validation, original illustration customization in review, explicit final save. No automated dose or treatment decisions. Empty label search now prompts for a term instead of requesting the full index unintentionally.
 
 Exact product lookup accepts hyphenated US NDC or DailyMed SET ID without guessing barcode mappings. Whole-workspace reduced-motion smoke tests navigate every destination at three widths and larger text. Search shortcut picker uses a keyboard-safe scroll view.
+
+Atlas refinement: local, non-identifying search suggestions; explicit submitted query and retrieval state; invalidate stale results when editing; always-accessible saved/offline/registration actions; RxNorm order-normalized query and explicit product discovery; source label document title/version carried into snapshots; reader categories based on known section keys, unknown sections retained; empty source labels rejected. No new clinical claims.

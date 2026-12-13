@@ -16,10 +16,11 @@ class MedicineQuery{
  factory MedicineQuery.parse(String text){
   final normalized=normalizeMedicineName(text);
   final pieces=normalized.split(RegExp(r'\s*(?:\+|/|,|;)\s*',caseSensitive:false));
-  return MedicineQuery(text.trim(),pieces.map(normalizeMedicineName).where((s)=>s.isNotEmpty).toSet().toList());
+  return MedicineQuery(text.trim(),pieces.expand((s)=>normalizeMedicineName(s).split(RegExp(r'\s*\+\s*'))).where((s)=>s.isNotEmpty).toSet().toList());
  }
  bool get combination=>ingredients.length>1;
  String get sourceTerm=>ingredients.join(' / ');
+ String get rxTerm=>([...ingredients]..sort()).join(' / ');
  bool get renamed=>cleanMedicineName(original)!=sourceTerm;
  bool get valid=>ingredients.isNotEmpty&&ingredients.length<=5&&ingredients.every((s)=>RegExp(r'^[a-z0-9 .()\-]{1,100}$').hasMatch(s));
 }
@@ -106,4 +107,13 @@ Future<List<RxName>> fetchRxNames(String term)async{
   final bytes=<int>[];await for(final chunk in res.timeout(const Duration(seconds:15))){bytes.addAll(chunk);if(bytes.length>3000000)throw const FormatException('Source response too large');}
   return parseRxNames(utf8.decode(bytes));
  }finally{c.close(force:true);}
+}
+
+// Local names are navigation suggestions, not inferred product identities.
+List<String> localMedicineSuggestions(String input,Iterable<String> names,{int limit=6}){
+ final key=cleanMedicineName(input);
+ if(key.length<2||MedicineQuery.parse(key).combination)return [];
+ final rows=names.where((n)=>cleanMedicineName(n).contains(key)&&cleanMedicineName(n)!=key).toSet().toList();
+ rows.sort((a,b){final ap=cleanMedicineName(a).startsWith(key)?0:1,bp=cleanMedicineName(b).startsWith(key)?0:1;return ap==bp?a.compareTo(b):ap.compareTo(bp);});
+ return rows.take(limit).toList();
 }

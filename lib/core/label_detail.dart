@@ -52,8 +52,8 @@ const labelSections=<String,String>{
 class OfficialLabel {
   final String effective;
   final Map<String,List<String>> sections;
-  final String? savedAt;final String sourceName;final Map<String,String> titles;
-  const OfficialLabel(this.effective,this.sections,{this.savedAt,this.sourceName='openFDA',this.titles=const {}});
+  final String? savedAt;final String sourceName;final Map<String,String> titles;final String? documentTitle,version;
+  const OfficialLabel(this.effective,this.sections,{this.savedAt,this.sourceName='openFDA',this.titles=const {},this.documentTitle,this.version});
   String titleFor(String key)=>titles[key]??labelSections[key]??key;
 }
 OfficialLabel parseOfficialLabel(String body,String expected){
@@ -61,12 +61,14 @@ OfficialLabel parseOfficialLabel(String body,String expected){
   final rows=j['results'] as List;
   final matches=rows.whereType<Map<String,dynamic>>().where((r)=>r['set_id']?.toString().toLowerCase()==expected.toLowerCase()).toList();
   if(matches.isEmpty)throw const FormatException('No exact label match');
+  matches.sort((a,b)=>(b['effective_time']?.toString()??'').compareTo(a['effective_time']?.toString()??''));
   final row=matches.first;
   final result=<String,List<String>>{};
   for(final key in labelSections.keys){
     final value=row[key];
     if(value is List){final strings=value.whereType<String>().where((v)=>v.trim().isNotEmpty).toList();if(strings.isNotEmpty)result[key]=strings;}
   }
+  if(result.isEmpty)throw const FormatException('No narrative sections');
   return OfficialLabel(row['effective_time']?.toString()??'Not supplied',result);
 }
 Future<OfficialLabel> loadOpenFda(String id)async{
@@ -117,7 +119,7 @@ OfficialLabel parseSplLabel(String body,String expected){
  sections[key]=[value];titles[key]=heading.isEmpty?(labelSections[base]??'Label section'):heading;
  }
  if(sections.isEmpty)throw const FormatException('No narrative sections');
- return OfficialLabel(effective,sections,sourceName:'DailyMed SPL',titles:titles);
+ return OfficialLabel(effective,sections,sourceName:'DailyMed SPL',titles:titles,documentTitle:direct(root,'title')?.innerText.trim(),version:direct(root,'versionNumber')?.getAttribute('value'));
 }
 Future<OfficialLabel> loadOfficialLabel(String id)async{
  if(!RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(id))throw const FormatException('Invalid label id');
@@ -140,12 +142,12 @@ class LabelDetailPage extends StatefulWidget{
 }
 class _LabelDetailPageState extends State<LabelDetailPage>{
   late Future<OfficialLabel> request;bool cacheBusy=false;String filter='';
-  final search=TextEditingController();double readingScale=1;int expandEpoch=0;bool expanded=false;
+  final search=TextEditingController();double readingScale=1;int expandEpoch=0;bool expanded=false;String category='All';
   @override void dispose(){search.dispose();super.dispose();}
   static const cacheKey='offline_labels_v1';
   Future<List<Map<String,dynamic>>> cache()async{final prefs=await SharedPreferences.getInstance();final raw=await RecordStore.readTool(prefs,cacheKey);return (jsonDecode(raw) as List).map((v)=>Map<String,dynamic>.from(v as Map)).toList();}
-  Future<OfficialLabel> offline()async{final rows=await cache();final row=rows.firstWhere((r)=>r['setid']==widget.setId);final sections=(row['sections'] as Map).map((k,v)=>MapEntry(k as String,List<String>.from(v as List)));return OfficialLabel(row['effective'] as String,sections,savedAt:row['savedAt'] as String,sourceName:row['sourceName'] as String? ?? 'openFDA',titles:Map<String,String>.from(row['titles'] as Map? ?? {}));}
-  Future<void> saveOffline(OfficialLabel data)async{if(cacheBusy)return;setState(()=>cacheBusy=true);try{final rows=await cache();rows.removeWhere((r)=>r['setid']==widget.setId);rows.insert(0,{'setid':widget.setId,'title':widget.title,'published':widget.published,'discoverySource':widget.discoverySource,'effective':data.effective,'sections':data.sections,'sourceName':data.sourceName,'titles':data.titles,'savedAt':DateTime.now().toIso8601String()});if(rows.length>8)rows.removeRange(8,rows.length);final raw=jsonEncode(rows);if(utf8.encode(raw).length>900000)throw StateError('Cache full');await RecordStore.writeTool(cacheKey,raw);if(mounted)careToast(context,'Offline copy saved');}catch(_){if(mounted)careToast(context,'Could not save offline copy. Storage limit may be reached.',error:true);}finally{if(mounted)setState(()=>cacheBusy=false);}}
+  Future<OfficialLabel> offline()async{final rows=await cache();final row=rows.firstWhere((r)=>r['setid']==widget.setId);final sections=(row['sections'] as Map).map((k,v)=>MapEntry(k as String,List<String>.from(v as List)));return OfficialLabel(row['effective'] as String,sections,savedAt:row['savedAt'] as String,sourceName:row['sourceName'] as String? ?? 'openFDA',titles:Map<String,String>.from(row['titles'] as Map? ?? {}),documentTitle:row['documentTitle'] as String?,version:row['version'] as String?);}
+  Future<void> saveOffline(OfficialLabel data)async{if(cacheBusy)return;setState(()=>cacheBusy=true);try{final rows=await cache();rows.removeWhere((r)=>r['setid']==widget.setId);rows.insert(0,{'setid':widget.setId,'title':widget.title,'published':widget.published,'discoverySource':widget.discoverySource,'effective':data.effective,'sections':data.sections,'sourceName':data.sourceName,'titles':data.titles,'documentTitle':data.documentTitle,'version':data.version,'savedAt':DateTime.now().toIso8601String()});if(rows.length>8)rows.removeRange(8,rows.length);final raw=jsonEncode(rows);if(utf8.encode(raw).length>900000)throw StateError('Cache full');await RecordStore.writeTool(cacheKey,raw);if(mounted)careToast(context,'Offline copy saved');}catch(_){if(mounted)careToast(context,'Could not save offline copy. Storage limit may be reached.',error:true);}finally{if(mounted)setState(()=>cacheBusy=false);}}
   Future<void> removeOffline()async{if(cacheBusy)return;setState(()=>cacheBusy=true);try{final rows=await cache();rows.removeWhere((r)=>r['setid']==widget.setId);await RecordStore.writeTool(cacheKey,jsonEncode(rows));if(mounted){careToast(context,'Offline copy removed');setState(()=>request=loadOfficialLabel(widget.setId));}}catch(_){if(mounted)careToast(context,'Could not remove copy.',error:true);}finally{if(mounted)setState(()=>cacheBusy=false);}}
   @override void initState(){super.initState();request=widget.startOffline?offline():loadOfficialLabel(widget.setId);}
   Future<void> openSource()async{try{if(!await launchUrl(widget.source,mode:LaunchMode.externalApplication))throw StateError('Unavailable');}catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Could not open full label.')));}}
@@ -161,16 +163,17 @@ class _LabelDetailPageState extends State<LabelDetailPage>{
       if(snapshot.connectionState!=ConnectionState.done)return const Card(child:Padding(padding:EdgeInsets.all(20),child:LoadingSkeleton(label:'Retrieving official label sections')));
       if(snapshot.hasError||!snapshot.hasData)return GlassPanel(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[Text('Reference unavailable',style:Theme.of(context).textTheme.titleLarge),const SizedBox(height:8),const Text('The requested online label or offline copy is unavailable. This does not mean information is absent.'),FilledButton.icon(onPressed:()=>setState(()=>request=loadOfficialLabel(widget.setId)),icon:const Icon(Icons.refresh),label:const Text('Retry online')),OutlinedButton.icon(onPressed:()=>setState(()=>request=offline()),icon:const Icon(Icons.offline_pin_outlined),label:const Text('Try stored copy')),TextButton(onPressed:openSource,child:const Text('Open official website'))]));
       final data=snapshot.data!;
-      final visible=data.sections.entries.where((e)=>!e.key.startsWith('boxed_warning')&&(filter.isEmpty||data.titleFor(e.key).toLowerCase().contains(filter)||e.value.any((s)=>s.toLowerCase().contains(filter)))).toList();
+      final visible=data.sections.entries.where((e)=>!e.key.startsWith('boxed_warning')&&(category=='All'||labelCategory(e.key)==category)&&(filter.isEmpty||data.titleFor(e.key).toLowerCase().contains(filter)||e.value.any((s)=>s.toLowerCase().contains(filter)))).toList();
       return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-        GlassPanel(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('${data.sections.length} available sections',style:Theme.of(context).textTheme.headlineSmall),Text('Source: ${data.sourceName} · effective date ${data.effective}'),const Text('Only information supplied by this exact product label is displayed. Missing sections are not evidence of safety.'),const SizedBox(height:6),SelectableText('Label ID: ${widget.setId}',style:Theme.of(context).textTheme.bodySmall)])),
+        GlassPanel(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('${data.sections.length} available sections',style:Theme.of(context).textTheme.headlineSmall),Text('Source: ${data.sourceName} · effective date ${data.effective}'),if(data.documentTitle!=null&&data.documentTitle!.isNotEmpty)Text(data.documentTitle!,style:Theme.of(context).textTheme.bodyMedium),if(data.version!=null)Text('Label version ${data.version}'),const Text('Only information supplied by this exact product label is displayed. Missing sections are not evidence of safety.'),const SizedBox(height:6),SelectableText('Label ID: ${widget.setId}',style:Theme.of(context).textTheme.bodySmall)])),
         if(data.savedAt!=null)...[Text('Offline snapshot saved ${data.savedAt}. It may be outdated. Verify the current source before relying on it.',style:TextStyle(color:Theme.of(context).colorScheme.error)),TextButton(onPressed:cacheBusy?null:removeOffline,child:const CareText('Remove offline copy'))]else OutlinedButton.icon(onPressed:cacheBusy?null:()=>saveOffline(data),icon:const Icon(Icons.download_outlined),label:const CareText('Save offline copy')),
         const Text('Up to eight selected snapshots can be saved; older copies are removed when the limit is reached.'),
         const SizedBox(height:8),
         for(final warning in data.sections.entries.where((e)=>e.key.startsWith('boxed_warning')))Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(children:[Icon(Icons.warning_amber_rounded,color:Theme.of(context).colorScheme.error),const SizedBox(width:8),const Expanded(child:Text('Boxed warning',style:TextStyle(fontWeight:FontWeight.bold)))]),const SizedBox(height:8),SelectableText(warning.value.join('\n\n'),style:TextStyle(fontSize:14*readingScale,height:1.55))]))),
         const SizedBox(height:10),
-        TextField(controller:search,onChanged:(v)=>setState(()=>filter=v.trim().toLowerCase()),decoration:InputDecoration(prefixIcon:const Icon(Icons.search),labelText:'Find in this label',suffixIcon:ClearAction(controller:search,onClear:(){search.clear();setState(()=>filter='');}))),
+        TextField(controller:search,onChanged:(v)=>setState((){filter=v.trim().toLowerCase();category='All';}),decoration:InputDecoration(prefixIcon:const Icon(Icons.search),labelText:'Find in this label',suffixIcon:ClearAction(controller:search,onClear:(){search.clear();setState(()=>filter='');}))),
         Wrap(spacing:8,runSpacing:6,crossAxisAlignment:WrapCrossAlignment.center,children:[OutlinedButton.icon(onPressed:readingScale<=1?null:()=>setState(()=>readingScale=(readingScale-.15).clamp(1.0,1.45).toDouble()),icon:const Icon(Icons.text_decrease),label:const Text('Smaller')),OutlinedButton.icon(onPressed:readingScale>=1.45?null:()=>setState(()=>readingScale=(readingScale+.15).clamp(1.0,1.45).toDouble()),icon:const Icon(Icons.text_increase),label:const Text('Larger')),TextButton(onPressed:()=>setState((){expanded=!expanded;expandEpoch++;}),child:Text(expanded?'Collapse sections':'Expand sections'))]),
+        Wrap(spacing:6,runSpacing:4,children:[for(final group in ['All',...data.sections.keys.where((k)=>!k.startsWith('boxed_warning')).map(labelCategory).toSet()])ChoiceChip(label:Text(group),selected:category==group,onSelected:(_)=>setState(()=>category=group))]),
         Text('${visible.length} matching sections',style:Theme.of(context).textTheme.labelLarge),
         if(visible.isNotEmpty)ExpansionTile(tilePadding:EdgeInsets.zero,title:const Text('Section contents'),children:[for(final entry in visible)ListTile(dense:true,title:Text(data.titleFor(entry.key)),trailing:const Icon(Icons.search),onTap:(){final title=data.titleFor(entry.key);search.text=title;setState((){filter=title.toLowerCase();expanded=true;expandEpoch++;});})]),
         const SizedBox(height:8),
@@ -181,4 +184,14 @@ class _LabelDetailPageState extends State<LabelDetailPage>{
       ]);
     })
   ]))));
+}
+
+// Group only known source section identifiers; unknown headings stay accessible.
+String labelCategory(String key){
+ final base=key.replaceFirst(RegExp(r'_\d+$'),'');
+ if(const ['purpose','indications_and_usage','active_ingredient','inactive_ingredient','description','dosage_forms_and_strengths','how_supplied','storage_and_handling'].contains(base))return 'Product';
+ if(const ['warnings','warnings_and_precautions','contraindications','drug_interactions','adverse_reactions','overdosage','stop_use','do_not_use','ask_doctor','ask_doctor_or_pharmacist','other_safety_information','keep_out_of_reach_of_children','pregnancy','pregnancy_or_breast_feeding','nursing_mothers','use_in_specific_populations'].contains(base))return 'Safety';
+ if(const ['dosage_and_administration','information_for_patients','patient_medication_information','spl_medguide','spl_patient_package_insert','instructions_for_use'].contains(base))return 'Label instructions';
+ if(const ['clinical_pharmacology','mechanism_of_action','pharmacokinetics','clinical_studies','nonclinical_toxicology'].contains(base))return 'Clinical reference';
+ return 'Other sections';
 }
