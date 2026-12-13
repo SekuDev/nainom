@@ -23,7 +23,7 @@ class Azure {
       filledButtonTheme:FilledButtonThemeData(style:FilledButton.styleFrom(minimumSize:const Size(48,48),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(16)))),
       outlinedButtonTheme:OutlinedButtonThemeData(style:OutlinedButton.styleFrom(minimumSize:const Size(48,44),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14)))),
       floatingActionButtonTheme:FloatingActionButtonThemeData(backgroundColor:palette.deep,foregroundColor:Colors.white,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(20)),elevation:3),
-      inputDecorationTheme:InputDecorationTheme(filled:true,fillColor:scheme.surface,border:OutlineInputBorder(borderRadius:BorderRadius.circular(15)),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(15),borderSide:BorderSide(color:scheme.outline)),contentPadding:const EdgeInsets.all(16)),
+      inputDecorationTheme:InputDecorationTheme(focusedBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(15),borderSide:BorderSide(color:scheme.primary,width:2)),errorBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(15),borderSide:BorderSide(color:scheme.error)),filled:true,fillColor:scheme.surface,border:OutlineInputBorder(borderRadius:BorderRadius.circular(15)),enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(15),borderSide:BorderSide(color:scheme.outline)),contentPadding:const EdgeInsets.all(16)),
       bottomSheetTheme:BottomSheetThemeData(backgroundColor:scheme.surface,shape:const RoundedRectangleBorder(borderRadius:BorderRadius.vertical(top:Radius.circular(30))),showDragHandle:true),
     );
   }
@@ -161,7 +161,7 @@ class CareNav extends StatelessWidget {
   Widget item(int i,{required bool expanded}){
    final isAdd=i==-1,chosen=i==selected;
    final label=isAdd?'Add':labels[i];
-   return Semantics(key:ValueKey('nav-item-$i'),button:true,selected:!isAdd&&chosen,label:isAdd?'Add medicine':tr(context,label),excludeSemantics:true,
+   return Semantics(key:ValueKey('nav-item-$i'),button:true,selected:!isAdd&&chosen,label:isAdd?'Add medicine':tr(context,label),
     child:MotionSurface(radius:BorderRadius.circular(16),onTap:(){if(isAdd){onAdd!();}else if(!chosen){navigationHaptic(context);onChange(i);}},child:Padding(padding:const EdgeInsets.symmetric(horizontal:2,vertical:4),child:Column(mainAxisSize:MainAxisSize.min,children:[
      SizedBox(height:36,child:Center(child:isAdd?Container(width:36,height:36,decoration:BoxDecoration(gradient:LinearGradient(colors:[StyleScope.of(context).colors.mid,StyleScope.of(context).colors.deep]),borderRadius:BorderRadius.circular(12)),child:const Icon(Icons.add_rounded,color:Colors.white,size:25)):Icon(chosen?active[i]:icons[i],key:ValueKey('nav-icon-$i'),color:chosen?c.primary:c.onSurfaceVariant,size:23))),
      const SizedBox(height:3),

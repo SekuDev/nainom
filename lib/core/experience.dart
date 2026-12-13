@@ -12,7 +12,7 @@ class Entrance extends StatelessWidget {
   const Entrance({super.key,required this.child,this.delay=0});
   @override Widget build(BuildContext context)=>TweenAnimationBuilder<double>(
     tween:Tween(begin:0,end:1),duration:MotionCore.duration(context,380+delay),
-    builder:(context,t,child){final v=Curves.easeOutCubic.transform(t);return Transform.translate(offset:Offset(0,10*(1-v)),child:Opacity(opacity:v,child:child));},child:child);
+    builder:(context,t,child){final v=Curves.easeOutCubic.transform(t);return Transform.translate(offset:Offset(0,6*(1-v)),child:child);},child:child);
 }
 class LoadingSkeleton extends StatelessWidget {
   final String label;

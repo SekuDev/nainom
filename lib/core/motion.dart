@@ -69,7 +69,7 @@ class _MotionSurfaceState extends State<MotionSurface> with SingleTickerProvider
   onPointerDown:(event){if(!MediaQuery.disableAnimationsOf(context)){final size=context.size;if(size!=null&&!size.isEmpty){setState(()=>anchor=Offset((event.localPosition.dx/size.width*2-1).clamp(-1.0,1.0).toDouble(),(event.localPosition.dy/size.height*2-1).clamp(-1.0,1.0).toDouble()));}}},
   child:AnimatedBuilder(animation:pressure,child:Material(type:MaterialType.transparency,child:InkWell(borderRadius:widget.radius,onTap:widget.onTap,onHighlightChanged:press,child:widget.child)),builder:(context,child){
    final t=MediaQuery.disableAnimationsOf(context)?0.0:pressure.value.clamp(-.25,1.15).toDouble()*StyleScope.of(context).pressDepth;
-   return Transform(alignment:Alignment.center,transformHitTests:false,transform:Matrix4.identity()..setEntry(3,2,.001)..rotateX(-anchor.dy*.045*t)..rotateY(anchor.dx*.045*t)..scale(1-.033*t,1-.052*t),child:Stack(fit:StackFit.passthrough,alignment:Alignment.center,children:[child!,if(t>0&&StyleScope.of(context).glossy)Positioned.fill(child:IgnorePointer(child:CustomPaint(painter:_ContactLight(anchor,t,widget.radius,Theme.of(context).colorScheme.primary))))]));
+   return Transform(alignment:Alignment.center,transformHitTests:false,transform:Matrix4.identity()..setEntry(3,2,.001)..rotateX(-anchor.dy*.045*t)..rotateY(anchor.dx*.045*t)..scale(1-.033*t,1-.052*t),child:Stack(fit:StackFit.passthrough,alignment:Alignment.center,clipBehavior:Clip.none,children:[child!,if(t>0&&StyleScope.of(context).glossy)Positioned.fill(child:IgnorePointer(child:CustomPaint(painter:_ContactLight(anchor,t,widget.radius,Theme.of(context).colorScheme.primary))))]));
   }));
 }
 

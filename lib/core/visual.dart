@@ -117,14 +117,14 @@ class WeekHeat extends StatelessWidget{
  const WeekHeat({super.key,required this.meds,required this.taken,required this.selected,required this.onDay});
  @override Widget build(BuildContext context){
  final today=DateTime.now(),c=Theme.of(context).colorScheme;
- return Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
- Text('Last 7 days',style:Theme.of(context).textTheme.titleMedium),const SizedBox(height:4),const Text('Logged doses from current schedules',style:TextStyle(fontSize:12)),const SizedBox(height:14),
+ return GlassPanel(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+ Text('Last 7 days',style:Theme.of(context).textTheme.titleMedium),const SizedBox(height:4),Text(meds.isEmpty?'No schedules added yet':'Logged doses from current schedules',style:const TextStyle(fontSize:12)),const SizedBox(height:14),
  Row(children:[for(var i=0;i<7;i++)Expanded(child:Builder(builder:(context){
  final d=DateTime(today.year,today.month,today.day-6+i);final list=meds.where((m)=>m.dueOn(d)).toList();final n=list.where((m)=>taken.contains(m.doseKey(d))).length;
  final ratio=list.isEmpty?0.0:n/list.length;final color=list.isEmpty?c.surfaceContainerHighest:Color.lerp(c.primaryContainer,const Color(0xff0a8f63),ratio)!;
- return Padding(padding:const EdgeInsets.symmetric(horizontal:3),child:Semantics(button:true,label:'${dateKey(d)}: $n of ${list.length} logged',child:InkWell(onTap:()=>onDay(d),borderRadius:BorderRadius.circular(11),child:Column(children:[Text(['M','T','W','T','F','S','S'][d.weekday-1],style:const TextStyle(fontSize:11)),const SizedBox(height:6),AnimatedContainer(duration:MotionCore.duration(context,350+i*35),height:34,decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(9),border:Border.all(color:dateKey(d)==dateKey(selected)?c.primary:Colors.transparent,width:2))),const SizedBox(height:5),Text('$n/${list.length}',style:const TextStyle(fontSize:10))]))));}))]
+ return Padding(padding:const EdgeInsets.symmetric(horizontal:3),child:Semantics(button:true,selected:dateKey(d)==dateKey(selected),label:'${dateKey(d)}: ${list.isEmpty?'No scheduled entries':'$n of ${list.length} logged'}',child:InkWell(onTap:(){navigationHaptic(context);onDay(d);},borderRadius:BorderRadius.circular(11),child:Column(children:[Text(['M','T','W','T','F','S','S'][d.weekday-1],style:const TextStyle(fontSize:11)),const SizedBox(height:6),AnimatedContainer(duration:MotionCore.duration(context,350+i*35),height:34,decoration:BoxDecoration(color:color,borderRadius:BorderRadius.circular(9),border:Border.all(color:dateKey(d)==dateKey(selected)?c.primary:Colors.transparent,width:2))),const SizedBox(height:5),Text(list.isEmpty?'–':'$n/${list.length}',style:const TextStyle(fontSize:11),textAlign:TextAlign.center,maxLines:1,overflow:TextOverflow.ellipsis)]))));}))]
  )
- ])));
+ ]));
  }
 }
 class DoseSurface extends StatelessWidget{
